@@ -7,6 +7,7 @@
 
 #include "streaming_input_overlay.hpp"
 #include "InputManager.hpp"
+#include "Settings.hpp"
 #include <Limelight.h>
 
 using namespace brls;
@@ -34,6 +35,11 @@ StreamingInputOverlay::StreamingInputOverlay(StreamingView* streamView)
 
     populateHintWithDefaultItems();
 
+    // Persistent bottom Windows strip for mouse mode (not part of X keyboard).
+    keyboardToolbar = new KeyboardToolbarView();
+    inner->addView(keyboardToolbar);
+    refreshToolbarVisibility();
+
     inner->registerAction("hints/back"_i18n, ControllerButton::BUTTON_B,
                           [this](View* view) {
                               if (this->isKeyboardOpen) {
@@ -45,7 +51,11 @@ StreamingInputOverlay::StreamingInputOverlay(StreamingView* streamView)
                           });
 }
 
-StreamingInputOverlay::~StreamingInputOverlay() { releaseArrowKeys(); }
+StreamingInputOverlay::~StreamingInputOverlay() {
+    if (keyboardToolbar)
+        keyboardToolbar->releaseAlt();
+    releaseArrowKeys();
+}
 
 void StreamingInputOverlay::syncArrowKey(bool pressed, bool& wasPressed,
                                          short keyCode) {
@@ -135,6 +145,9 @@ void StreamingInputOverlay::draw(NVGcontext* vg, float x, float y, float width,
             auto lb = Settings::instance().swap_mouse_keys()
                           ? BUTTON_MOUSE_RIGHT
                           : BUTTON_MOUSE_LEFT;
+            // StickyAltPolicy: LeftMousePress releases latched Alt.
+            if (l_pressed && lb == BUTTON_MOUSE_LEFT && keyboardToolbar)
+                keyboardToolbar->releaseAlt();
             LiSendMouseButtonEvent(
                 l_pressed ? BUTTON_ACTION_PRESS : BUTTON_ACTION_RELEASE, lb);
         }
@@ -145,6 +158,8 @@ void StreamingInputOverlay::draw(NVGcontext* vg, float x, float y, float width,
             auto rb = Settings::instance().swap_mouse_keys()
                           ? BUTTON_MOUSE_LEFT
                           : BUTTON_MOUSE_RIGHT;
+            if (r_pressed && rb == BUTTON_MOUSE_LEFT && keyboardToolbar)
+                keyboardToolbar->releaseAlt();
             LiSendMouseButtonEvent(
                 r_pressed ? BUTTON_ACTION_PRESS : BUTTON_ACTION_RELEASE, rb);
         }
@@ -175,41 +190,102 @@ void StreamingInputOverlay::draw(NVGcontext* vg, float x, float y, float width,
     }
 }
 
+void StreamingInputOverlay::refreshToolbarVisibility() {
+    if (!keyboardToolbar)
+        return;
+    keyboardToolbar->applyOpacityFromSettings();
+    const bool show = !isKeyboardOpen &&
+                      Settings::instance().multimedia_keyboard() &&
+                      !toolbarHiddenByUser;
+    keyboardToolbar->setVisibility(show ? Visibility::VISIBLE
+                                        : Visibility::GONE);
+}
+
+void StreamingInputOverlay::toggleToolbarVisibility() {
+    if (!Settings::instance().multimedia_keyboard())
+        return;
+    toolbarHiddenByUser = !toolbarHiddenByUser;
+    refreshToolbarVisibility();
+}
+
+void StreamingInputOverlay::sendAltTab() {
+    // Sticky Alt + one Tab. Matches toolbar AltTab / OS Alt+Tab hold.
+    if (keyboardToolbar) {
+        keyboardToolbar->performAltTab();
+        return;
+    }
+    constexpr short kVkMenu = 0x12;
+    constexpr short kVkTab = 0x09;
+    const short menu = (short)(kVkMenu | 0x8000);
+    const short tab = (short)(kVkTab | 0x8000);
+    LiSendKeyboardEvent2(menu, KEY_ACTION_DOWN, 0, 0);
+    LiSendKeyboardEvent2(tab, KEY_ACTION_DOWN, MODIFIER_ALT, 0);
+    brls::delay(80, [tab]() {
+        LiSendKeyboardEvent2(tab, KEY_ACTION_UP, MODIFIER_ALT, 0);
+    });
+}
+
 void StreamingInputOverlay::toggleHintsVisibility() {
     hideHints = !hideHints;
-    refreshKeyboard();
+    // Same deferral as keyboard toggle — hint hide mutates the focused tree.
+    brls::delay(1, [this]() { refreshKeyboard(); });
 }
 
 void StreamingInputOverlay::toggleKeyboard() {
     isKeyboardOpen = !isKeyboardOpen;
     if (isKeyboardOpen)
         releaseArrowKeys();
-    refreshKeyboard();
+
+    // StickyAltPolicy::OpenKeyboard/CloseKeyboard require deferring the
+    // Borealis focus/action rebuild — doing it inside the X/B gamepad
+    // action callback crashes on Switch.
+    brls::delay(1, [this]() { refreshKeyboard(); });
+}
+
+static void sendClick(char key) {
+    LiSendKeyboardEvent(key, KEY_ACTION_DOWN, 0);
+    brls::delay(100, [key]() {
+        LiSendKeyboardEvent(key, KEY_ACTION_UP, 0);
+    });
+}
+
+void StreamingInputOverlay::sendEnter() {
+    // StickyAltPolicy: Enter releases latched Alt.
+    if (keyboardToolbar)
+        keyboardToolbar->releaseAlt();
+    sendClick(0x0D);
 }
 
 void StreamingInputOverlay::refreshKeyboard() {
-    // Show/Hide hints
     if (!isKeyboardOpen && hideHints) {
-        if (!hintBar->isHidden()) {
+        if (!hintBar->isHidden())
             hintBar->hide([] {});
-        }
-    } else {
-        if (hintBar->isHidden()) {
-            hintBar->show([] {});
-        }
+    } else if (hintBar->isHidden()) {
+        hintBar->show([] {});
     }
 
-    // Show/Hide keyboard
+    // Move focus off the keyboard before tearing it down — removing a focused
+    // view crashes Borealis on Switch.
+    Application::giveFocus(this);
+
     if (!isKeyboardOpen) {
         if (keyboard) {
             inner->removeView(keyboard);
             keyboard = nullptr;
         }
-        Application::giveFocus(this);
     } else {
-        keyboard = new KeyboardView(true);
-        inner->addView(keyboard);
+        // Sticky Alt from the multimedia strip must not stay down under the
+        // full keyboard, and the strip itself stays out of the focus tree.
+        if (keyboardToolbar) {
+            keyboardToolbar->releaseAlt();
+            keyboardToolbar->setVisibility(Visibility::GONE);
+        }
+        if (!keyboard) {
+            keyboard = new KeyboardView(true);
+            inner->addView(keyboard);
+        }
     }
+    refreshToolbarVisibility();
 
     // Clear old actions
     for (auto action : actionsToFree) {
@@ -221,27 +297,26 @@ void StreamingInputOverlay::refreshKeyboard() {
         Application::giveFocus(this);
         populateHintWithDefaultItems();
     } else {
-        Application::giveFocus(keyboard);
         populateHintWithKeyboardItems();
+        // Focus after layout settles — immediate giveFocus on a brand-new
+        // KeyboardView has crashed on Switch.
+        brls::delay(1, [this]() {
+            if (isKeyboardOpen && keyboard)
+                Application::giveFocus(keyboard);
+        });
     }
     Application::getGlobalHintsUpdateEvent()->fire();
 }
 
 void StreamingInputOverlay::populateHintWithDefaultItems() {
-    actionsToFree.push_back(registerAction("mouse_input/hide"_i18n,
-                                           ControllerButton::BUTTON_BACK,
-                                           [this](View* view) {
-                                                this->toggleHintsVisibility();
-                                                return true;
-                                            }));
-
-    actionsToFree.push_back(registerAction("mouse_input/mouse"_i18n,
-                                           ControllerButton::BUTTON_LSB,
-                                           [](View* view) { return true; }));
-
-    actionsToFree.push_back(registerAction("mouse_input/scroll"_i18n,
-                                           ControllerButton::BUTTON_RSB,
-                                           [](View* view) { return true; }));
+    // Minus still hides the top bar; keep it out of the hint strip.
+    actionsToFree.push_back(registerAction(
+        "mouse_input/hide"_i18n, ControllerButton::BUTTON_BACK,
+        [this](View* view) {
+            this->toggleHintsVisibility();
+            return true;
+        },
+        true));
 
     actionsToFree.push_back(registerAction("mouse_input/keyboard"_i18n,
                                            ControllerButton::BUTTON_X,
@@ -249,13 +324,31 @@ void StreamingInputOverlay::populateHintWithDefaultItems() {
                                                this->toggleKeyboard();
                                                return true;
                                            }));
-}
 
-void sendClick(char key) {
-    LiSendKeyboardEvent(key, KEY_ACTION_DOWN, 0);
-    brls::delay(100, [key]() {
-    LiSendKeyboardEvent(key, KEY_ACTION_UP, 0);
-    });
+    actionsToFree.push_back(registerAction("mouse_input/enter"_i18n,
+                                           ControllerButton::BUTTON_Y,
+                                           [this](View* view) {
+                                               this->sendEnter();
+                                               return true;
+                                           }));
+
+    actionsToFree.push_back(registerAction("mouse_input/alt_tab"_i18n,
+                                           ControllerButton::BUTTON_LB,
+                                           [this](View* view) {
+                                               this->sendAltTab();
+                                               return true;
+                                           }));
+
+    if (Settings::instance().multimedia_keyboard()) {
+        // Material Icons visibility_off + localized "Panel".
+        actionsToFree.push_back(registerAction(
+            std::string("\uE8F5 ") + "mouse_input/hide_panel"_i18n,
+            ControllerButton::BUTTON_RB,
+            [this](View* view) {
+                this->toggleToolbarVisibility();
+                return true;
+            }));
+    }
 }
 
 void StreamingInputOverlay::populateHintWithKeyboardItems() {

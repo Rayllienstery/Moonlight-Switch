@@ -111,7 +111,10 @@
         "mouse": "마우스",
         "scroll": "스크롤",
         "space": "스페이스",
-        "title": "마우스 입력 모드"
+        "title": "마우스 입력 모드",
+        "alt_tab": "Alt+Tab",
+        "enter": "Enter",
+        "hide_panel": "Panel"
     },
     "settings": {
         "audio_backend": "오디오 드라이버",
@@ -211,7 +214,9 @@
     },
     "tweaks": {
         "frame_buffer": "Frame buffer",
-        "link_test": "Link test"
+        "link_test": "Link test",
+        "multimedia_keyboard": "Multimedia Keyboard",
+        "multimedia_keyboard_opacity": "Opacity"
     },
     "title": "달빛"
 }

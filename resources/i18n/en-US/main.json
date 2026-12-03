@@ -111,7 +111,10 @@
         "mouse": "Mouse",
         "scroll": "Scroll",
         "space": "Space",
-        "title": "Mouse input mode"
+        "title": "Mouse input mode",
+        "alt_tab": "Alt+Tab",
+        "enter": "Enter",
+        "hide_panel": "Panel"
     },
     "settings": {
         "audio_backend": "Audio driver",
@@ -211,7 +214,9 @@
     },
     "tweaks": {
         "frame_buffer": "Frame buffer",
-        "link_test": "Link test"
+        "link_test": "Link test",
+        "multimedia_keyboard": "Multimedia Keyboard",
+        "multimedia_keyboard_opacity": "Opacity"
     },
     "title": "Moonlight"
 }

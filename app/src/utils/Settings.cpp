@@ -440,6 +440,18 @@ void Settings::load() {
             if (json_t* swap_mouse_scroll = json_object_get(settings, "swap_mouse_scroll")) {
                 m_swap_mouse_scroll = json_typeof(swap_mouse_scroll) == JSON_TRUE;
             }
+
+            if (json_t* multimedia_keyboard = json_object_get(settings, "multimedia_keyboard")) {
+                m_multimedia_keyboard = json_typeof(multimedia_keyboard) == JSON_TRUE;
+            }
+
+            if (json_t* multimedia_keyboard_opacity =
+                    json_object_get(settings, "multimedia_keyboard_opacity")) {
+                if (json_typeof(multimedia_keyboard_opacity) == JSON_INTEGER) {
+                    set_multimedia_keyboard_opacity(
+                        (int)json_integer_value(multimedia_keyboard_opacity));
+                }
+            }
             
             if (json_t* volume_amplification = json_object_get(settings, "volume_amplification")) {
                 m_volume_amplification = json_typeof(volume_amplification) == JSON_TRUE;
@@ -698,6 +710,9 @@ void Settings::save()
             json_object_set_new(settings, "touchscreen_mouse_mode", m_touchscreen_mouse_mode ? json_true() : json_false());
             json_object_set_new(settings, "swap_mouse_keys", m_swap_mouse_keys ? json_true() : json_false());
             json_object_set_new(settings, "swap_mouse_scroll", m_swap_mouse_scroll ? json_true() : json_false());
+            json_object_set_new(settings, "multimedia_keyboard", m_multimedia_keyboard ? json_true() : json_false());
+            json_object_set_new(settings, "multimedia_keyboard_opacity",
+                                json_integer(m_multimedia_keyboard_opacity));
             json_object_set_new(settings, "volume_amplification", m_volume_amplification ? json_true() : json_false());
             json_object_set_new(settings, "stream_volume", json_integer(m_volume));
             json_object_set_new(settings, "overlay_hold_time", json_integer(m_overlay_options.holdTime));

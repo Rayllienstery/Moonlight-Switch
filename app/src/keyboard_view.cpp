@@ -296,17 +296,40 @@ View* KeyboardView::getParentNavigationDecision(View* from, View* newFocus,
                                                 FocusDirection direction) {
     if (newFocus && (direction == FocusDirection::UP ||
                      direction == FocusDirection::DOWN)) {
-        View* source = Application::getCurrentFocus();
-        void* currentparentUserData = source->getParentUserData();
+        // Remap only between rows that belong to this keyboard. External
+        // focusables (e.g. Windows toolbar above) must not go through the
+        // row-index math — it divides by size-1 and can crash.
+        bool newFocusInside = false;
+        for (View* p = newFocus; p; p = p->getParent()) {
+            if (p == this) {
+                newFocusInside = true;
+                break;
+            }
+        }
+        if (!newFocusInside)
+            return Box::getParentNavigationDecision(from, newFocus, direction);
 
+        View* source = Application::getCurrentFocus();
+        if (!source)
+            return newFocus;
+
+        void* currentparentUserData = source->getParentUserData();
         Box* sourceParent = source->getParent();
         Box* newParent = newFocus->getParent();
+        if (!currentparentUserData || !sourceParent || !newParent)
+            return newFocus;
+
+        size_t sourceCount = sourceParent->getChildren().size();
+        size_t newCount = newParent->getChildren().size();
+        if (sourceCount <= 1 || newCount <= 1)
+            return newFocus;
 
         size_t currentFocusIndex = *((size_t*)currentparentUserData);
-        size_t targetFocusIndex =
-            round((float)currentFocusIndex /
-                  (float)(sourceParent->getChildren().size() - 1) *
-                  (float)(newParent->getChildren().size() - 1));
+        size_t targetFocusIndex = (size_t)round(
+            (float)currentFocusIndex / (float)(sourceCount - 1) *
+            (float)(newCount - 1));
+        if (targetFocusIndex >= newCount)
+            targetFocusIndex = newCount - 1;
 
         return newParent->getChildren()[targetFocusIndex];
     }

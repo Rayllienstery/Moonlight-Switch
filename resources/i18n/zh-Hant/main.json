@@ -111,7 +111,10 @@
         "mouse": "滑鼠",
         "scroll": "滾動",
         "space": "Space",
-        "title": "滑鼠輸入模式"
+        "title": "滑鼠輸入模式",
+        "alt_tab": "Alt+Tab",
+        "enter": "Enter",
+        "hide_panel": "Panel"
     },
     "settings": {
         "audio_backend": "音頻驅動",
@@ -211,7 +214,9 @@
     },
     "tweaks": {
         "frame_buffer": "Frame buffer",
-        "link_test": "Link test"
+        "link_test": "Link test",
+        "multimedia_keyboard": "Multimedia Keyboard",
+        "multimedia_keyboard_opacity": "Opacity"
     },
     "title": "Moonlight"
 }

@@ -26,6 +26,25 @@
                 id="frame_queue"/>
 
             <brls:Header
+                title="@i18n/tweaks/multimedia_keyboard"
+                paddingTop="60"
+                lineTop="1px"/>
+
+            <brls:BooleanCell
+                id="multimedia_keyboard"/>
+
+            <brls:Header
+                id="multimedia_keyboard_opacity_header"
+                title="@i18n/tweaks/multimedia_keyboard_opacity"
+                subtitle="75%"/>
+
+            <brls:Slider
+                id="multimedia_keyboard_opacity"
+                width="auto"
+                height="84"
+                grow="1"/>
+
+            <brls:Header
                 title="@i18n/tweaks/link_test"
                 paddingTop="60"
                 lineTop="1px"/>

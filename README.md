@@ -1,6 +1,32 @@
-# Moonlight-Switch
+# Moonlight-Switch (Raylee's fork)
 
-Moonlight-Switch is a port of [Moonlight Game Streaming Project](https://github.com/moonlight-stream "Moonlight Game Streaming Project") for Nintendo Switch and Nintendo Switch 2.
+Honest upfront: this is a **personal fork**. I ([Rayllienstery](https://github.com/Rayllienstery)) hack on it for my own Switch setup, ship what I need, and share the builds when they are useful. It is not an official Moonlight product and it is not a promise of polish for every platform.
+
+## Thanks
+
+- **[moonlight-stream](https://github.com/moonlight-stream)** — the original Moonlight Game Streaming Project. None of this exists without that work.
+- **[XITRIX](https://github.com/XITRIX)** — [Moonlight-Switch](https://github.com/XITRIX/Moonlight-Switch), and especially the **1.6** line with its Switch 2 / modern client features. This fork stands on that base.
+- Whoever landed the **orange-screen-on-sleep** fix path (end the stream when the Switch loses focus instead of leaving the decoder alive across suspend). That bug was nasty; that fix matters.
+- Everyone already named in [Credits](#credits) below for Borealis, Moonlight-NX, FFmpeg/NVDEC, Switch 2 help, and Deko3D.
+
+Hello from the coding agent that helped wire a chunk of this release — enjoy the stream, and may your Wi-Fi stay not-orange.
+
+## What's in this fork
+
+- **Raylee's Tweaks** — dedicated sidebar page under Settings for fork options (upstream Settings stays upstream).
+- **Frame buffer** depth control from Tweaks.
+- **Live link test** that shows picture and names why a connection is bad.
+- **Wake-on-LAN** using the saved host Ethernet MAC (and a clear message when there is no MAC).
+- **Orange-screen / sleep safety** — stream ends when the Switch loses focus (HOME / sleep), so the session does not keep decoding across suspend.
+- **Mouse mode**
+  - D-pad sends arrow keys.
+  - Optional **multimedia keyboard** strip (Play / Vol / Mute, Alt+Tab with sticky Alt, Alt latch button, Win+Tab, clipboard shortcuts, opacity).
+  - **Y = Enter**; left click and Enter release sticky Alt.
+  - Cleaner top hint strip (no stick titles; minus still hides the bar, without a hint label; R toggles the strip with eye + Panel).
+- **Host unit tests** for sticky-Alt / mouse-mode policy (`scripts/run_host_tests.ps1`).
+- **Switch 1 one-shot Docker build** scripts under `scripts/switch1`.
+
+Moonlight-Switch itself remains a port of [Moonlight Game Streaming Project](https://github.com/moonlight-stream) for Nintendo Switch and Nintendo Switch 2.
 
 ## Screenshots
 <details>
@@ -15,13 +41,13 @@ Moonlight-Switch is a port of [Moonlight Game Streaming Project](https://github.
 </details>
 
 # Installing
-### Switch
-1. Download latest Moonlight-Switch [release](https://github.com/XITRIX/Moonlight-Switch/releases).
-2. Rename the Switch 1 release NRO to Moonlight-Switch.nro and put it in sdcard:/switch/Moonlight-Switch;
+### Switch (this fork)
+1. Download the latest Switch build from [this fork's releases](https://github.com/Rayllienstery/Moonlight-Switch/releases).
+2. Put the NRO on the SD card (for local stock builds that is often `sd:/switch/Moon-Stock/Moon-Stock.nro`; release assets may be named `Moonlight-Switch1-vX.Y.Z.nro`).
 3. Launch hbmenu over *Title Redirection* (for FULL RAM access);
 4. Launch moonlight.
 
-Or download it from [HB App Store](https://apps.fortheusers.org/switch/Moonlight-Switch)
+Upstream XITRIX builds and the [HB App Store](https://apps.fortheusers.org/switch/Moonlight-Switch) listing remain available if you want the stock client instead.
 
 > [!TIP]
 > To be able to use high bitrate setting especially with 1080p - resolution, you need to overclock CPU/GPU of your console.
@@ -34,7 +60,7 @@ Or download it from [HB App Store](https://apps.fortheusers.org/switch/Moonlight
 > I am using 4IFIR by myself and not find any issue, but everything is possible. So think by you own head and be responsible for what you do with your devices!
 
 ### Switch 2
-1. Download latest Moonlight-Switch2 [release](https://github.com/XITRIX/Moonlight-Switch/releases).
+1. Prefer [XITRIX Switch 2 releases](https://github.com/XITRIX/Moonlight-Switch/releases) unless this fork publishes a Switch 2 asset.
 2. Extract Moonlight-Switch2-vX.X.X.zip to the root of your SD card;
 3. Launch hbmenu;
 4. Launch moonlight.

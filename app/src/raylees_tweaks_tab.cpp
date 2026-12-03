@@ -8,9 +8,36 @@
 #include "link_test_view.hpp"
 
 #include <algorithm>
+#include <cmath>
+#include <sstream>
 
 using namespace brls;
 using namespace brls::literals;
+
+namespace {
+
+float opacityPercentToProgress(int percent) {
+    return (percent - 25) / 75.0f;
+}
+
+int opacityProgressToPercent(float progress) {
+    int percent = (int)std::lround(25.0f + progress * 75.0f);
+    if (percent < 25)
+        percent = 25;
+    else if (percent > 100)
+        percent = 100;
+    return percent;
+}
+
+} // namespace
+
+void RayleesTweaksTab::refreshMultimediaOpacityVisibility() {
+    const auto vis = Settings::instance().multimedia_keyboard()
+                         ? Visibility::VISIBLE
+                         : Visibility::GONE;
+    multimediaOpacityHeader->setVisibility(vis);
+    multimediaOpacitySlider->setVisibility(vis);
+}
 
 RayleesTweaksTab::RayleesTweaksTab() {
     this->inflateFromXMLRes("xml/tabs/raylees_tweaks.xml");
@@ -23,6 +50,25 @@ RayleesTweaksTab::RayleesTweaksTab() {
         Settings::instance().set_frames_queue_size(selected + 1);
         Settings::instance().save();
     });
+
+    multimediaKeyboard->init("tweaks/multimedia_keyboard"_i18n,
+                             Settings::instance().multimedia_keyboard(),
+                             [this](bool value) {
+                                 Settings::instance().set_multimedia_keyboard(value);
+                                 Settings::instance().save();
+                                 refreshMultimediaOpacityVisibility();
+                             });
+
+    const int opacity = Settings::instance().multimedia_keyboard_opacity();
+    multimediaOpacityHeader->setSubtitle(std::to_string(opacity) + "%");
+    multimediaOpacitySlider->getProgressEvent()->subscribe([this](float value) {
+        const int percent = opacityProgressToPercent(value);
+        Settings::instance().set_multimedia_keyboard_opacity(percent);
+        Settings::instance().save();
+        multimediaOpacityHeader->setSubtitle(std::to_string(percent) + "%");
+    });
+    multimediaOpacitySlider->setProgress(opacityPercentToProgress(opacity));
+    refreshMultimediaOpacityVisibility();
 
     const auto hosts = Settings::instance().hosts();
     linkTest->setText("Link test");

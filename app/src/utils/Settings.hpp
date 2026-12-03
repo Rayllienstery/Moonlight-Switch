@@ -304,6 +304,21 @@ class Settings : public Singleton<Settings> {
     void set_swap_mouse_scroll(bool swap_mouse_scroll) { m_swap_mouse_scroll = swap_mouse_scroll; }
     [[nodiscard]] bool swap_mouse_scroll() const { return m_swap_mouse_scroll; }
 
+    void set_multimedia_keyboard(bool enabled) { m_multimedia_keyboard = enabled; }
+    [[nodiscard]] bool multimedia_keyboard() const { return m_multimedia_keyboard; }
+
+    // Opacity percent for the mouse-mode multimedia strip (25..100).
+    void set_multimedia_keyboard_opacity(int percent) {
+        if (percent < 25)
+            percent = 25;
+        else if (percent > 100)
+            percent = 100;
+        m_multimedia_keyboard_opacity = percent;
+    }
+    [[nodiscard]] int multimedia_keyboard_opacity() const {
+        return m_multimedia_keyboard_opacity;
+    }
+
     void set_guide_key_options(KeyComboOptions options) { m_guide_key_options = std::move(options); }
     [[nodiscard]] KeyComboOptions guide_key_options() const { return m_guide_key_options; }
 
@@ -410,6 +425,8 @@ class Settings : public Singleton<Settings> {
     bool m_touchscreen_mouse_mode = false;
     bool m_swap_mouse_keys = false;
     bool m_swap_mouse_scroll = false;
+    bool m_multimedia_keyboard = true;
+    int m_multimedia_keyboard_opacity = 75;
     int m_rumble_force = 100;
     int m_volume = 100;
     bool m_use_hw_decoding = true;

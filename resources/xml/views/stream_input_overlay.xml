@@ -42,7 +42,7 @@
                         axis="row"
                         grow="1"
                         direction="rightToLeft"
-                        justifyContent="spaceBetween"
+                        justifyContent="flexStart"
                         paddingTop="@style/brls/hints/footer_padding_top_bottom"
                         paddingBottom="@style/brls/hints/footer_padding_top_bottom" >
 
@@ -50,23 +50,6 @@
                             width="auto"
                             height="auto"
                             addBaseAction="false"/>
-
-                        <brls:Box
-                            width="auto"
-                            height="auto"
-                            axis="row"
-                            alignItems="center"
-                            direction="leftToRight" >
-
-                            <brls:Label
-                                id="brls/hints/time"
-                                width="auto"
-                                height="auto"
-                                verticalAlign="center"
-                                fontSize="@style/brls/applet_frame/header_title_font_size"
-                                text="@i18n/mouse_input/title" />
-
-                        </brls:Box>
 
                     </brls:Box>
                     

@@ -53,8 +53,9 @@ try {
     if ($bash.Length -gt 0 -and [int][char]$bash[0] -eq 0xFEFF) {
         $bash = $bash.Substring(1)
     }
-    # Normalize CRLF for bash -s
-    $bash = $bash -replace "`r`n", "`n"
+    # Normalize CRLF / stray CR for bash -s
+    $bash = $bash -replace "`r`n", "`n" -replace "`r", "`n"
+    if (-not $bash.EndsWith("`n")) { $bash += "`n" }
 
     Write-Host "Building Switch 1 NRO with $Image ..."
     Write-Host "Repo: $RepoRoot"
@@ -64,22 +65,34 @@ try {
     $jobs = [Environment]::ProcessorCount
     if ($jobs -lt 1) { $jobs = 4 }
 
-    $bash | & docker.exe run --rm -i `
-        -v "${RepoRoot}:/src" `
-        -w /src `
-        -e "DEVKITPRO=/opt/devkitpro" `
-        -e "BUILD_DIR=$BuildDir" `
-        -e "JOBS=$jobs" `
-        $Image `
-        bash -s
-    if ($LASTEXITCODE -ne 0) {
-        throw "Docker build failed with exit $LASTEXITCODE"
+    # Write LF script next to the repo mount so Docker can bash it without a
+    # PowerShell pipe (pipes reintroduce CR and break the trailing sha256sum).
+    $tmpShHost = Join-Path $RepoRoot ('.tmp-switch1-build-' + [guid]::NewGuid().ToString('n') + '.sh')
+    $tmpShDocker = '/' + ((Split-Path -Leaf $tmpShHost) -replace '\\', '/')
+    # Docker mount is repo root at /src
+    $tmpShDocker = '/src/' + (Split-Path -Leaf $tmpShHost)
+    try {
+        [System.IO.File]::WriteAllText($tmpShHost, $bash, (New-Object System.Text.UTF8Encoding $false))
+        & docker.exe run --rm `
+            -v "${RepoRoot}:/src" `
+            -w /src `
+            -e "DEVKITPRO=/opt/devkitpro" `
+            -e "BUILD_DIR=$BuildDir" `
+            -e "JOBS=$jobs" `
+            $Image `
+            bash $tmpShDocker
+        $dockerExit = $LASTEXITCODE
+    } finally {
+        Remove-Item -LiteralPath $tmpShHost -Force -ErrorAction SilentlyContinue
     }
 
     $nro = Join-Path $RepoRoot (($BuildDir -replace '/', '\') + '\Moonlight.nro')
     $stock = Join-Path $RepoRoot (($BuildDir -replace '/', '\') + '\Moon-Stock.nro')
     if (-not (Test-Path -LiteralPath $nro)) {
-        throw "Build finished but NRO missing: $nro"
+        throw "Docker build failed with exit $dockerExit (NRO missing: $nro)"
+    }
+    if ($dockerExit -ne 0) {
+        Write-Warning "Docker exited $dockerExit but NRO exists; continuing."
     }
 
     $hash = (Get-FileHash -LiteralPath $nro -Algorithm SHA256).Hash

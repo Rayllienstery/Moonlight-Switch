@@ -111,7 +111,10 @@
         "mouse": "Курсор",
         "scroll": "Прокрутка",
         "space": "Пробел",
-        "title": "Режим ввода мышью"
+        "title": "Режим ввода мышью",
+        "alt_tab": "Alt+Tab",
+        "enter": "Enter",
+        "hide_panel": "Панель"
     },
     "settings": {
         "audio_backend": "Аудио драйвер",
@@ -211,7 +214,9 @@
     },
     "tweaks": {
         "frame_buffer": "Буфер кадров",
-        "link_test": "Проверка связи"
+        "link_test": "Проверка связи",
+        "multimedia_keyboard": "Мультимедийная клавиатура",
+        "multimedia_keyboard_opacity": "Прозрачность"
     },
     "title": "Moonlight"
 }

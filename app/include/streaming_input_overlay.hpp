@@ -7,6 +7,7 @@
 
 #pragma once
 
+#include "keyboard_toolbar_view.hpp"
 #include "keyboard_view.hpp"
 #include "streaming_view.hpp"
 #include <borealis.hpp>
@@ -26,15 +27,21 @@ class StreamingInputOverlay : public brls::Box {
 
   private:
     StreamingView* streamView;
+    KeyboardToolbarView* keyboardToolbar = nullptr;
     KeyboardView* keyboard = nullptr;
     bool isKeyboardOpen = false;
     bool hideHints = false;
+    bool toolbarHiddenByUser = false;
 
     void toggleKeyboard();
     void refreshKeyboard();
+    void refreshToolbarVisibility();
+    void toggleToolbarVisibility();
     void toggleHintsVisibility();
     void releaseArrowKeys();
     void syncArrowKey(bool pressed, bool& wasPressed, short keyCode);
+    void sendAltTab();
+    void sendEnter();
 
     void populateHintWithDefaultItems();
     void populateHintWithKeyboardItems();
