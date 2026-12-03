@@ -45,6 +45,23 @@ StreamingInputOverlay::StreamingInputOverlay(StreamingView* streamView)
                           });
 }
 
+StreamingInputOverlay::~StreamingInputOverlay() { releaseArrowKeys(); }
+
+void StreamingInputOverlay::syncArrowKey(bool pressed, bool& wasPressed,
+                                         short keyCode) {
+    if (pressed == wasPressed)
+        return;
+    wasPressed = pressed;
+    LiSendKeyboardEvent(keyCode, pressed ? KEY_ACTION_DOWN : KEY_ACTION_UP, 0);
+}
+
+void StreamingInputOverlay::releaseArrowKeys() {
+    syncArrowKey(false, arrowLeftPressed, 0x25);
+    syncArrowKey(false, arrowUpPressed, 0x26);
+    syncArrowKey(false, arrowRightPressed, 0x27);
+    syncArrowKey(false, arrowDownPressed, 0x28);
+}
+
 void StreamingInputOverlay::onFocusGained() {
     View::onFocusGained();
     Application::giveFocus(this);
@@ -149,6 +166,12 @@ void StreamingInputOverlay::draw(NVGcontext* vg, float x, float y, float width,
             brls::Logger::info("Scroll sended: {}", scroll_y);
             MoonlightInputManager::instance().sendMouseScroll({0, scroll_y > 0 ? 1.0f : -1.0f});
         }
+
+        // D-pad sends arrow keys while mouse input mode is active.
+        syncArrowKey(controller.buttons[BUTTON_LEFT], arrowLeftPressed, 0x25);
+        syncArrowKey(controller.buttons[BUTTON_UP], arrowUpPressed, 0x26);
+        syncArrowKey(controller.buttons[BUTTON_RIGHT], arrowRightPressed, 0x27);
+        syncArrowKey(controller.buttons[BUTTON_DOWN], arrowDownPressed, 0x28);
     }
 }
 
@@ -159,6 +182,8 @@ void StreamingInputOverlay::toggleHintsVisibility() {
 
 void StreamingInputOverlay::toggleKeyboard() {
     isKeyboardOpen = !isKeyboardOpen;
+    if (isKeyboardOpen)
+        releaseArrowKeys();
     refreshKeyboard();
 }
 
@@ -176,8 +201,10 @@ void StreamingInputOverlay::refreshKeyboard() {
 
     // Show/Hide keyboard
     if (!isKeyboardOpen) {
-        inner->removeView(keyboard);
-        keyboard = nullptr;
+        if (keyboard) {
+            inner->removeView(keyboard);
+            keyboard = nullptr;
+        }
         Application::giveFocus(this);
     } else {
         keyboard = new KeyboardView(true);

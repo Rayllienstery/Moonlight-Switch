@@ -14,6 +14,7 @@
 class StreamingInputOverlay : public brls::Box {
   public:
     StreamingInputOverlay(StreamingView* streamView);
+    ~StreamingInputOverlay() override;
 
     void show();
 
@@ -32,6 +33,8 @@ class StreamingInputOverlay : public brls::Box {
     void toggleKeyboard();
     void refreshKeyboard();
     void toggleHintsVisibility();
+    void releaseArrowKeys();
+    void syncArrowKey(bool pressed, bool& wasPressed, short keyCode);
 
     void populateHintWithDefaultItems();
     void populateHintWithKeyboardItems();
@@ -41,4 +44,9 @@ class StreamingInputOverlay : public brls::Box {
     BRLS_BIND(brls::AppletFrame, applet, "applet");
 
     std::vector<brls::ActionIdentifier> actionsToFree;
+
+    bool arrowLeftPressed = false;
+    bool arrowRightPressed = false;
+    bool arrowUpPressed = false;
+    bool arrowDownPressed = false;
 };
