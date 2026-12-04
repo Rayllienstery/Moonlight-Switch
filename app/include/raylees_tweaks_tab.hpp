@@ -24,6 +24,7 @@ class RayleesTweaksTab : public brls::Box {
               "multimedia_keyboard_opacity_header");
     BRLS_BIND(brls::Slider, multimediaOpacitySlider,
               "multimedia_keyboard_opacity");
+    BRLS_BIND(brls::BooleanCell, stabilityInfo, "stability_info");
     BRLS_BIND(brls::SelectorCell, linkHost, "link_host");
     BRLS_BIND(brls::DetailCell, linkTest, "link_test");
 };

@@ -681,6 +681,7 @@ void FFmpegVideoDecoder::cleanup() {
         m_ffmpeg_buffer = nullptr;
     }
 
+    m_pending_latency.clear();
     AVFrameHolder::instance().cleanup();
     delete[] m_frames;
     m_frames = nullptr;
@@ -733,7 +734,19 @@ int FFmpegVideoDecoder::submit_decode_unit(PDECODE_UNIT decode_unit) {
         }
 
         m_video_decode_stats_progress.current_received_frames++;
+        m_video_decode_stats_progress.current_received_bytes +=
+            static_cast<uint64_t>(decode_unit->fullLength);
         m_video_decode_stats_progress.total_frames++;
+
+        if (StreamLatencyProbe::instance().enabled()) {
+            FrameLatencyTag tag;
+            tag.receiveTimeUs = decode_unit->receiveTimeUs;
+            tag.hostTenths = decode_unit->frameHostProcessingLatency;
+            tag.valid = decode_unit->receiveTimeUs != 0;
+            m_pending_latency.push_back(tag);
+            while (m_pending_latency.size() > 64)
+                m_pending_latency.pop_front();
+        }
 
 #if defined(PLATFORM_ANDROID)
         if (!m_decoder_ready) {
@@ -843,6 +856,19 @@ int FFmpegVideoDecoder::submit_decode_unit(PDECODE_UNIT decode_unit) {
                         (float)m_video_decode_stats_cache.current_decoded_frames /
                         ((float)(now - m_video_decode_stats_cache.measurement_start_timestamp) /
                     1000);
+
+                {
+                    const float elapsedSec =
+                        (float)(now - m_video_decode_stats_cache.measurement_start_timestamp) /
+                        1000.0f;
+                    if (elapsedSec > 0.0f) {
+                        m_video_decode_stats_cache.current_received_mbps =
+                            (float)m_video_decode_stats_cache.current_received_bytes * 8.0f /
+                            1000000.0f / elapsedSec;
+                    } else {
+                        m_video_decode_stats_cache.current_received_mbps = 0.0f;
+                    }
+                }
 
                 m_video_decode_stats_cache.current_receive_time = (float) m_video_decode_stats_cache.current_reassembly_time /
                                                                   (float) m_video_decode_stats_cache.current_received_frames;
@@ -962,10 +988,16 @@ int FFmpegVideoDecoder::drain_frames() {
             continue;
         }
 
+        FrameLatencyTag latency{};
+        if (!m_pending_latency.empty()) {
+            latency = m_pending_latency.front();
+            m_pending_latency.pop_front();
+        }
+
         if (m_use_zero_copy_holder) {
-            AVFrameHolder::instance().pushTransferred(frame);
+            AVFrameHolder::instance().pushTransferred(frame, latency);
         } else {
-            AVFrameHolder::instance().push(frame);
+            AVFrameHolder::instance().push(frame, latency);
         }
 
         decoded_frames++;

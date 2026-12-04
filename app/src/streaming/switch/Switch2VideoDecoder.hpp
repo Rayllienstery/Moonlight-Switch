@@ -10,6 +10,7 @@
 
 #include "IFFmpegVideoDecoder.hpp"
 #include "Switch2NativeFrame.hpp"
+#include "stream_latency_probe.hpp"
 extern "C"
 {
 #include <switch2/video/decoder.h>
@@ -50,6 +51,11 @@ class Switch2VideoDecoder : public IFFmpegVideoDecoder
     std::thread m_reader;
     std::mutex m_mutex;
     VideoDecodeStats m_progress { }, m_snapshot { };
-    std::deque<std::pair<int64_t, uint64_t>> m_pending_times;
+    struct PendingFrame {
+        int64_t stamp = 0;
+        uint64_t submitMs = 0;
+        FrameLatencyTag latency{};
+    };
+    std::deque<PendingFrame> m_pending_times;
 };
 #endif

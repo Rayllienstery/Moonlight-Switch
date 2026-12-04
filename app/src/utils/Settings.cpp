@@ -444,6 +444,9 @@ void Settings::load() {
             if (json_t* multimedia_keyboard = json_object_get(settings, "multimedia_keyboard")) {
                 m_multimedia_keyboard = json_typeof(multimedia_keyboard) == JSON_TRUE;
             }
+            if (json_t* stability_info = json_object_get(settings, "stability_info")) {
+                m_stability_info = json_typeof(stability_info) == JSON_TRUE;
+            }
 
             if (json_t* multimedia_keyboard_opacity =
                     json_object_get(settings, "multimedia_keyboard_opacity")) {
@@ -713,6 +716,8 @@ void Settings::save()
             json_object_set_new(settings, "multimedia_keyboard", m_multimedia_keyboard ? json_true() : json_false());
             json_object_set_new(settings, "multimedia_keyboard_opacity",
                                 json_integer(m_multimedia_keyboard_opacity));
+            json_object_set_new(settings, "stability_info",
+                                m_stability_info ? json_true() : json_false());
             json_object_set_new(settings, "volume_amplification", m_volume_amplification ? json_true() : json_false());
             json_object_set_new(settings, "stream_volume", json_integer(m_volume));
             json_object_set_new(settings, "overlay_hold_time", json_integer(m_overlay_options.holdTime));

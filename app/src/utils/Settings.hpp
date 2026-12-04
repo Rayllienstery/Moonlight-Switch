@@ -307,6 +307,9 @@ class Settings : public Singleton<Settings> {
     void set_multimedia_keyboard(bool enabled) { m_multimedia_keyboard = enabled; }
     [[nodiscard]] bool multimedia_keyboard() const { return m_multimedia_keyboard; }
 
+    void set_stability_info(bool enabled) { m_stability_info = enabled; }
+    [[nodiscard]] bool stability_info() const { return m_stability_info; }
+
     // Opacity percent for the mouse-mode multimedia strip (25..100).
     void set_multimedia_keyboard_opacity(int percent) {
         if (percent < 25)
@@ -427,6 +430,7 @@ class Settings : public Singleton<Settings> {
     bool m_swap_mouse_scroll = false;
     bool m_multimedia_keyboard = true;
     int m_multimedia_keyboard_opacity = 75;
+    bool m_stability_info = false;
     int m_rumble_force = 100;
     int m_volume = 100;
     bool m_use_hw_decoding = true;

@@ -19,6 +19,7 @@
 #endif
 #include "AVFrameHolder.hpp"
 #include "InputManager.hpp"
+#include "stream_latency_probe.hpp"
 #include "click_gesture_recognizer.hpp"
 #include "helper.hpp"
 #include "ingame_overlay_view.hpp"
@@ -362,6 +363,10 @@ void StreamingView::draw(NVGcontext* vg, float x, float y, float width,
         return;
     }
 
+    // Tag frames only while Stability Info is on — zero decode/render cost otherwise.
+    StreamLatencyProbe::instance().setEnabled(
+        Settings::instance().stability_info());
+
     session->draw(vg, (int) width, (int) height);
 
     if (!tempInputLock && session->is_active())
@@ -423,6 +428,15 @@ void StreamingView::draw(NVGcontext* vg, float x, float y, float width,
 #endif
     }
 
+    if (Settings::instance().stability_info() && session &&
+        session->session_stats()) {
+        stabilityHud.sample(*session->session_stats(),
+                            Settings::instance().fps(),
+                            Settings::instance().bitrate(),
+                            Settings::instance().resolution());
+        stabilityHud.draw(vg, x, y, width);
+    }
+
     if (draw_stats) {
         // The stats only change a few times a second; formatting them and
         // laying the text out twice (blurred shadow + text) every frame cost
@@ -433,12 +447,16 @@ void StreamingView::draw(NVGcontext* vg, float x, float y, float width,
         nvgFontBlur(vg, 0);
         nvgTextAlign(vg, NVG_ALIGN_LEFT | NVG_ALIGN_BOTTOM);
 
+        const float statsTop =
+            Settings::instance().stability_info() ? StabilityHud::kHeight + 8.0f
+                                                  : 30.0f;
+
         const auto statsNow = std::chrono::steady_clock::now();
         if (statsText.empty() ||
             statsNow - statsTextTime >= std::chrono::milliseconds(250)) {
             statsText = buildStatsText();
             statsTextTime = statsNow;
-            nvgTextBoxBounds(vg, 20, 30, width, statsText.c_str(), nullptr,
+            nvgTextBoxBounds(vg, 20, statsTop, width, statsText.c_str(), nullptr,
                              statsBounds);
         }
 
@@ -450,7 +468,7 @@ void StreamingView::draw(NVGcontext* vg, float x, float y, float width,
         nvgFill(vg);
 
         nvgFillColor(vg, nvgRGBA(0, 255, 0, 255));
-        nvgTextBox(vg, 20, 30, width, statsText.c_str(), nullptr);
+        nvgTextBox(vg, 20, statsTop, width, statsText.c_str(), nullptr);
     }
 
     Box::draw(vg, x, y, width, height, style, ctx);
@@ -710,6 +728,7 @@ void StreamingView::onLayout() {
 }
 
 StreamingView::~StreamingView() {
+    StreamLatencyProbe::instance().setEnabled(false);
 #ifdef __SWITCH2__
     if (auto* context = Switch2VulkanContext::current())
         context->setFrameDriven(false);

@@ -127,6 +127,14 @@
                 
             <brls:BooleanCell
                 id="onscreen_log"/>
+
+            <brls:Header
+                title="@i18n/tabs/raylees_tweaks"
+                paddingTop="60"
+                lineTop="1px"/>
+
+            <brls:BooleanCell
+                id="stability_info"/>
         
         </brls:Box>
     

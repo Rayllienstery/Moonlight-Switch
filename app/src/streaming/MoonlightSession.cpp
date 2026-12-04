@@ -500,10 +500,16 @@ void MoonlightSession::draw(NVGcontext* vg, int width, int height) {
         }
 
         bool consumed = false;
+        FrameLatencyTag presentedLatency{};
         AVFrameHolder::instance().get(
             [this, vg, width, height](AVFrame* frame) {
                 m_video_renderer->draw(vg, width, height, frame, m_video_format);
-            }, &consumed);
+            },
+            &consumed, &presentedLatency);
+        if (consumed) {
+            StreamLatencyProbe::instance().notePresented(presentedLatency,
+                                                         LiGetMicroseconds());
+        }
 #ifdef __SWITCH2__
         if (auto* context = Switch2VulkanContext::current())
             context->videoFrameChanged(consumed);

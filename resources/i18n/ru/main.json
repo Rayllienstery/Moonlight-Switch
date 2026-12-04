@@ -216,7 +216,9 @@
         "frame_buffer": "Буфер кадров",
         "link_test": "Проверка связи",
         "multimedia_keyboard": "Мультимедийная клавиатура",
-        "multimedia_keyboard_opacity": "Прозрачность"
+        "multimedia_keyboard_opacity": "Прозрачность",
+        "stability": "Стабильность",
+        "stability_info": "Показать статистику"
     },
     "title": "Moonlight"
 }

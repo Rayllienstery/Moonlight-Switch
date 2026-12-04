@@ -48,7 +48,7 @@ size_t AVFrameQueue::capacityFor(size_t configuredQueueSize) {
     return std::max<size_t>(configuredQueueSize, 1) + kBurstHeadroomFrames;
 }
 
-bool AVFrameQueue::push(AVFrame* item) {
+bool AVFrameQueue::push(AVFrame* item, FrameLatencyTag latency) {
     std::lock_guard<std::mutex> lock(m_mutex);
 
     if (!item) {
@@ -56,7 +56,7 @@ bool AVFrameQueue::push(AVFrame* item) {
     }
 
     if (transferOwnership) {
-        return pushTransferredLocked(item);
+        return pushTransferredLocked(item, latency);
     }
 
     AVFrame* queuedFrame = acquireFrameLocked();
@@ -70,6 +70,7 @@ bool AVFrameQueue::push(AVFrame* item) {
     }
 
     queue.push(queuedFrame);
+    latencyQueue.push(latency);
     recordArrivalLocked(std::chrono::steady_clock::now());
     pushesSincePop++;
     maxPushBurstStat = std::max(maxPushBurstStat, pushesSincePop);
@@ -77,9 +78,7 @@ bool AVFrameQueue::push(AVFrame* item) {
     if (queue.size() > limit) {
         const size_t keepFrames = targetBufferedFrames + 1;
         while (queue.size() > keepFrames) {
-            AVFrame* droppedFrame = queue.front();
-            queue.pop();
-            recycleFrame(freeQueue, droppedFrame);
+            dropFrontLocked();
             framesDroppedStat++;
             overflowDropStat++;
         }
@@ -90,18 +89,21 @@ bool AVFrameQueue::push(AVFrame* item) {
     return true;
 }
 
-bool AVFrameQueue::pushTransferred(AVFrame* item) {
+bool AVFrameQueue::pushTransferred(AVFrame* item, FrameLatencyTag latency) {
     std::lock_guard<std::mutex> lock(m_mutex);
-    return pushTransferredLocked(item);
+    return pushTransferredLocked(item, latency);
 }
 
-AVFrame* AVFrameQueue::pop(bool* consumed) {
+AVFrame* AVFrameQueue::pop(bool* consumed, FrameLatencyTag* latency) {
     std::lock_guard<std::mutex> lock(m_mutex);
 
     pushesSincePop = 0;
 
     if (consumed) {
         *consumed = false;
+    }
+    if (latency) {
+        *latency = {};
     }
 
     const auto now = std::chrono::steady_clock::now();
@@ -223,9 +225,15 @@ AVFrame* AVFrameQueue::pop(bool* consumed) {
     const size_t consumeCount = std::min(queue.size(), dueFrames);
 
     recycleFrame(freeQueue, bufferFrame);
+    bufferLatency = {};
     for (size_t i = 0; i < consumeCount; i++) {
         AVFrame* item = queue.front();
         queue.pop();
+        FrameLatencyTag itemLatency{};
+        if (!latencyQueue.empty()) {
+            itemLatency = latencyQueue.front();
+            latencyQueue.pop();
+        }
 
         if (i + 1 < consumeCount) {
             recycleFrame(freeQueue, item);
@@ -233,11 +241,15 @@ AVFrame* AVFrameQueue::pop(bool* consumed) {
             pacingSkipStat++;
         } else {
             bufferFrame = item;
+            bufferLatency = itemLatency;
         }
     }
 
     if (consumed) {
         *consumed = true;
+    }
+    if (latency) {
+        *latency = bufferLatency;
     }
     localClockPacedFrameStat++;
 
@@ -362,12 +374,14 @@ AVFrame* AVFrameQueue::acquireFrameLocked() {
     return frame;
 }
 
-bool AVFrameQueue::pushTransferredLocked(AVFrame* item) {
+bool AVFrameQueue::pushTransferredLocked(AVFrame* item,
+                                         FrameLatencyTag latency) {
     if (!item) {
         return false;
     }
 
     queue.push(item);
+    latencyQueue.push(latency);
     recordArrivalLocked(std::chrono::steady_clock::now());
     pushesSincePop++;
     maxPushBurstStat = std::max(maxPushBurstStat, pushesSincePop);
@@ -375,9 +389,7 @@ bool AVFrameQueue::pushTransferredLocked(AVFrame* item) {
     if (queue.size() > limit) {
         const size_t keepFrames = targetBufferedFrames + 1;
         while (queue.size() > keepFrames) {
-            AVFrame* droppedFrame = queue.front();
-            queue.pop();
-            recycleFrame(freeQueue, droppedFrame);
+            dropFrontLocked();
             framesDroppedStat++;
             overflowDropStat++;
         }
@@ -386,6 +398,16 @@ bool AVFrameQueue::pushTransferredLocked(AVFrame* item) {
     }
 
     return true;
+}
+
+void AVFrameQueue::dropFrontLocked() {
+    if (queue.empty())
+        return;
+    AVFrame* droppedFrame = queue.front();
+    queue.pop();
+    recycleFrame(freeQueue, droppedFrame);
+    if (!latencyQueue.empty())
+        latencyQueue.pop();
 }
 
 void AVFrameQueue::recordArrivalLocked(
@@ -453,9 +475,7 @@ void AVFrameQueue::resetArrivalRateEstimatorLocked() {
 void AVFrameQueue::trimToPlayoutWindowLocked() {
     const size_t keepFrames = targetBufferedFrames + 1;
     while (queue.size() > keepFrames) {
-        AVFrame* droppedFrame = queue.front();
-        queue.pop();
-        recycleFrame(freeQueue, droppedFrame);
+        dropFrontLocked();
         framesDroppedStat++;
         pacingSkipStat++;
     }
@@ -484,6 +504,7 @@ void AVFrameQueue::cleanup() {
     frameCredit = 0.0;
     startupBuffering = true;
     playoutResyncNeeded = true;
+    bufferLatency = {};
 
     if (bufferFrame) {
         av_frame_free(&bufferFrame);
@@ -493,4 +514,5 @@ void AVFrameQueue::cleanup() {
     freeFrameQueue(freeQueue);
     queue = {};
     freeQueue = {};
+    latencyQueue = {};
 }

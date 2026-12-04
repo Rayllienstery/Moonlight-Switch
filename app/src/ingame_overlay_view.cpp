@@ -255,6 +255,13 @@ OptionsTab::OptionsTab(StreamingView* streamView) : streamView(streamView) {
                                 brls::Application::enableDebuggingView(value);
                             });
 
+    stabilityInfoButton->init(
+        "tweaks/stability_info"_i18n, Settings::instance().stability_info(),
+        [](bool value) {
+            Settings::instance().set_stability_info(value);
+            Settings::instance().save();
+        });
+
     debugButton->init(
         "streaming/debug_info"_i18n, streamView->draw_stats,
         [streamView](bool value) { streamView->draw_stats = value; });

@@ -8,6 +8,9 @@
 #include "AVFrameHolder.hpp"
 #include "FFmpegVideoDecoderPlatformHelpers.hpp"
 #include "FFmpegVideoDecoderLinuxHelpers.hpp"
+#include "stream_latency_probe.hpp"
+
+#include <deque>
 
 class FFmpegVideoDecoder : public IFFmpegVideoDecoder {
   public:
@@ -80,6 +83,8 @@ class FFmpegVideoDecoder : public IFFmpegVideoDecoder {
     std::vector<uint8_t> m_pending_extradata;
   #endif
     bool m_use_zero_copy_holder = false;
+    // Decode-thread only: one tag per submitted DU, consumed when frames push.
+    std::deque<FrameLatencyTag> m_pending_latency;
 #if defined(PLATFORM_ANDROID)
     ffmpeg::decoder::AndroidMediaCodecState m_android_mediacodec;
 #endif

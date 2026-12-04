@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Singleton.hpp"
+#include "stream_latency_probe.hpp"
 #include <chrono>
 #include <functional>
 #include "Settings.hpp"
@@ -16,9 +17,9 @@ public:
     explicit AVFrameQueue();
     ~AVFrameQueue();
 
-    bool push(AVFrame* item);
-    bool pushTransferred(AVFrame* item);
-    AVFrame* pop(bool* consumed = nullptr);
+    bool push(AVFrame* item, FrameLatencyTag latency = {});
+    bool pushTransferred(AVFrame* item, FrameLatencyTag latency = {});
+    AVFrame* pop(bool* consumed = nullptr, FrameLatencyTag* latency = nullptr);
     AVFrame* acquireWriteFrame();
     void recycleWriteFrame(AVFrame*& frame);
     void configure(size_t queueLimit, int streamFps, bool transferOwnershipEnabled, size_t capacityLimit = 0);
@@ -44,14 +45,17 @@ public:
 private:
     friend class AVFrameHolder;
     AVFrame* acquireFrameLocked();
-    bool pushTransferredLocked(AVFrame* item);
+    bool pushTransferredLocked(AVFrame* item, FrameLatencyTag latency);
+    void dropFrontLocked();
     void recordArrivalLocked(std::chrono::steady_clock::time_point now);
     void resetArrivalRateEstimatorLocked();
     void trimToPlayoutWindowLocked();
     size_t limit = 0;
     std::queue<AVFrame*> queue;
+    std::queue<FrameLatencyTag> latencyQueue;
     std::queue<AVFrame*> freeQueue;
     AVFrame* bufferFrame = nullptr;
+    FrameLatencyTag bufferLatency{};
     bool transferOwnership = false;
     size_t targetBufferedFrames = 0;
     int streamFps = 0;
@@ -84,16 +88,17 @@ private:
 
 class AVFrameHolder : public Singleton<AVFrameHolder> {
   public:
-    void push(AVFrame* frame) {
-        m_frame_queue.push(frame);
+    void push(AVFrame* frame, FrameLatencyTag latency = {}) {
+        m_frame_queue.push(frame, latency);
     }
 
-    void pushTransferred(AVFrame* frame) {
-        m_frame_queue.pushTransferred(frame);
+    void pushTransferred(AVFrame* frame, FrameLatencyTag latency = {}) {
+        m_frame_queue.pushTransferred(frame, latency);
     }
 
-    void get(const std::function<void(AVFrame*)>& fn, bool* consumed = nullptr) {
-        auto frame = m_frame_queue.pop(consumed);
+    void get(const std::function<void(AVFrame*)>& fn, bool* consumed = nullptr,
+             FrameLatencyTag* latency = nullptr) {
+        auto frame = m_frame_queue.pop(consumed, latency);
 
         if (frame) {
             fn(frame);

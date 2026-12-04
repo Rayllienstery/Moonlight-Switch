@@ -24,6 +24,9 @@ struct VideoDecodeStats {
     float current_host_fps;
     float current_received_fps;
     float current_decoded_fps;
+    // Video payload Mbps over the last stats window (download from PC).
+    float current_received_mbps;
+    uint64_t current_received_bytes;
 
     float current_receive_time;
     float current_decoding_time;

@@ -10,6 +10,7 @@
 #include "gestures/fingers_gesture_recognizer.hpp"
 #include "keyboard_view.hpp"
 #include "loading_overlay.hpp"
+#include "stability_hud.hpp"
 #include <Settings.hpp>
 #include <borealis.hpp>
 #include <chrono>
@@ -72,6 +73,7 @@ class StreamingView : public brls::Box {
     bool faultWasPoor = false;
     std::chrono::steady_clock::time_point statsTextTime{};
     float statsBounds[4] = {0, 0, 0, 0};
+    StabilityHud stabilityHud;
 
     void handleInput();
     void handleOverlayCombo();

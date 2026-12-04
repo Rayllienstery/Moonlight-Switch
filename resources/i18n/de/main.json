@@ -216,7 +216,9 @@
         "frame_buffer": "Frame buffer",
         "link_test": "Link test",
         "multimedia_keyboard": "Multimedia Keyboard",
-        "multimedia_keyboard_opacity": "Opacity"
+        "multimedia_keyboard_opacity": "Opacity",
+        "stability": "Stability",
+        "stability_info": "Show statistics"
     },
     "title": "Moonlight"
 }

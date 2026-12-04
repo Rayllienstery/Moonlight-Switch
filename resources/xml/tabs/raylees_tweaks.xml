@@ -45,6 +45,14 @@
                 grow="1"/>
 
             <brls:Header
+                title="@i18n/tweaks/stability"
+                paddingTop="60"
+                lineTop="1px"/>
+
+            <brls:BooleanCell
+                id="stability_info"/>
+
+            <brls:Header
                 title="@i18n/tweaks/link_test"
                 paddingTop="60"
                 lineTop="1px"/>

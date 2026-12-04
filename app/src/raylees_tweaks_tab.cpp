@@ -70,6 +70,12 @@ RayleesTweaksTab::RayleesTweaksTab() {
     multimediaOpacitySlider->setProgress(opacityPercentToProgress(opacity));
     refreshMultimediaOpacityVisibility();
 
+    stabilityInfo->init("tweaks/stability_info"_i18n,
+                        Settings::instance().stability_info(), [](bool value) {
+                            Settings::instance().set_stability_info(value);
+                            Settings::instance().save();
+                        });
+
     const auto hosts = Settings::instance().hosts();
     linkTest->setText("Link test");
     if (hosts.empty()) {

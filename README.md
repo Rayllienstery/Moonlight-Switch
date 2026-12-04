@@ -15,6 +15,7 @@ Hello from the coding agent that helped wire a chunk of this release — enjoy t
 
 - **Raylee's Tweaks** — dedicated sidebar page under Settings for fork options (upstream Settings stays upstream).
 - **Frame buffer** depth control from Tweaks.
+- **Stability Info** — optional top-of-stream graph strip (FPS Host/Client, max/now Mb/s, RTT/Jit, drops, GPad Ping / Pic Ping). Separate from Debug info; toggle in Raylee's Tweaks and in the in-stream overlay under Debug → Raylee's Tweaks → Show statistics. Yellow/red health when FPS drifts vs host or requested rate.
 - **Live link test** that shows picture and names why a connection is bad.
 - **Wake-on-LAN** using the saved host Ethernet MAC (and a clear message when there is no MAC).
 - **Orange-screen / sleep safety** — stream ends when the Switch loses focus (HOME / sleep), so the session does not keep decoding across suspend.
@@ -50,7 +51,7 @@ Upstream XITRIX builds and the [HB App Store](https://apps.fortheusers.org/switc
 > [!TIP]
 > For high bitrate, especially 1080p, you usually need CPU/GPU overclock on Switch OLED.
 >
-> See [Sys-Clk](https://github.com/retronx-team/sys-clk) or [4IFIR](https://github.com/rashevskyv/4IFIR/blob/main/README_ENG.md).
+> See [Sys-Clk](https://github.com/retronx-team/sys-clk).
 
 > [!WARNING]
 > I am not responsible for any damage to your console.

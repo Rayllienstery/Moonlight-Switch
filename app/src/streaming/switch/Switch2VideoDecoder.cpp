@@ -206,21 +206,23 @@ bool Switch2VideoDecoder::drain(uint64_t timeout)
             return false;
         }
         const int visibleWidth = output->width, visibleHeight = output->height;
-        AVFrameHolder::instance().pushTransferred(output);
-        switch2WakeVideoFrame();
-        const uint64_t now      = LiGetMillis();
-        const uint64_t copyTime = LiGetMicroseconds() - before;
-        m_progress.current_decode_time += copyTime;
-        m_progress.total_decode_time += copyTime;
+        FrameLatencyTag latency{};
         auto timing = std::find_if(m_pending_times.begin(), m_pending_times.end(),
-            [frameTimestamp](const auto& item) { return item.first == frameTimestamp; });
+            [frameTimestamp](const auto& item) { return item.stamp == frameTimestamp; });
         if (timing != m_pending_times.end())
         {
-            const uint32_t delay = uint32_t(now - timing->second);
+            latency = timing->latency;
+            const uint64_t now = LiGetMillis();
+            const uint32_t delay = uint32_t(now - timing->submitMs);
             m_progress.current_decoder_delay_time += delay;
             m_progress.total_decoder_delay_time += delay;
             m_pending_times.erase(m_pending_times.begin(), std::next(timing));
         }
+        AVFrameHolder::instance().pushTransferred(output, latency);
+        switch2WakeVideoFrame();
+        const uint64_t copyTime = LiGetMicroseconds() - before;
+        m_progress.current_decode_time += copyTime;
+        m_progress.total_decode_time += copyTime;
         m_progress.current_decoded_frames++;
         m_progress.total_decoded_frames++;
         if (!m_first_frame)
@@ -321,7 +323,15 @@ int Switch2VideoDecoder::submit_decode_unit(PDECODE_UNIT unit)
         fail("submit", rc);
         return DR_NEED_IDR;
     }
-    m_pending_times.emplace_back(stamp, now);
+    PendingFrame pending;
+    pending.stamp = stamp;
+    pending.submitMs = now;
+    if (StreamLatencyProbe::instance().enabled()) {
+        pending.latency.receiveTimeUs = unit->receiveTimeUs;
+        pending.latency.hostTenths = unit->frameHostProcessingLatency;
+        pending.latency.valid = unit->receiveTimeUs != 0;
+    }
+    m_pending_times.push_back(pending);
     if (m_pending_times.size() > 64)
     {
         fail("output stalled", KERNELRESULT(TimedOut));
