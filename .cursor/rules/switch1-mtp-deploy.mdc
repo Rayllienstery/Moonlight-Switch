@@ -1,0 +1,15 @@
+---
+description: Always silently deploy Switch1 NRO over DBI MTP; never ask Raylee to copy or click dialogs
+alwaysApply: true
+---
+
+# Switch 1 NRO → DBI MTP
+
+After any Switch 1 NRO build (or when the user expects the build on the console):
+
+1. Deploy yourself. Do not stop at Desktop-only. Do not ask the user to copy, rename, approve overwrite, or click Explorer/DBI dialogs.
+2. Prefer `scripts/switch1/build.ps1 -CopyToDesktop -DeployMtp` (or run `scripts/switch1/deploy-mtp.ps1` on an existing NRO).
+3. Target is always `Switch / Homebrew / Moon-Stock / Moon-Stock.nro`. Do not touch `Moonlight-Switch` (WG) unless asked.
+4. Use the silent deploy script only. Never `InvokeVerb('delete')` and never overwrite in place — that pops confirmation UI and bothers the user.
+5. If MTP device `Switch` is missing, say so once and leave the NRO on Desktop / `build/switch`. Do not nag for permission clicks.
+6. Report the deployed path and SHA256 when done.

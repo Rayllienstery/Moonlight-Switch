@@ -13,10 +13,12 @@
 #include "MouseScrollSettings.hpp"
 #include "SystemButtonSettings.hpp"
 #include "ingame_overlay_view.hpp"
+#include "color_grade_overlay.hpp"
 #include "streaming_input_overlay.hpp"
 #include "button_selecting_dialog.hpp"
 #include "UpscalingSupport.hpp"
 
+#include <algorithm>
 #include <cmath>
 #include <iomanip>
 #include <sstream>
@@ -261,6 +263,27 @@ OptionsTab::OptionsTab(StreamingView* streamView) : streamView(streamView) {
             Settings::instance().set_stability_info(value);
             Settings::instance().save();
         });
+
+    mouseLShortcut->setText("tweaks/mouse_l"_i18n);
+    mouseLShortcut->setData(
+        {"mouse_input/alt_tab"_i18n, "mouse_input/win_tab"_i18n});
+    mouseLShortcut->setSelection(
+        Settings::instance().mouse_l_shortcut() == MouseLShortcut::WinTab ? 1
+                                                                         : 0);
+    mouseLShortcut->getEvent()->subscribe([](int selected) {
+        Settings::instance().set_mouse_l_shortcut(
+            selected == 1 ? MouseLShortcut::WinTab : MouseLShortcut::AltTab);
+        Settings::instance().save();
+    });
+
+    colorGradeButton->setText("tweaks/color_grade"_i18n);
+    colorGradeButton->registerClickAction([this](View*) {
+        this->dismiss([this]() {
+            auto* overlay = new ColorGradeOverlay(this->streamView);
+            Application::pushActivity(new Activity(overlay));
+        });
+        return true;
+    });
 
     debugButton->init(
         "streaming/debug_info"_i18n, streamView->draw_stats,

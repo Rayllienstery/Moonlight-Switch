@@ -127,6 +127,13 @@ class DKVideoRenderer : public IVideoRenderer {
   #endif
     int m_color_space = -1;
     bool m_color_full = false;
+    int m_brightness = 0;
+    int m_contrast = 100;
+    int m_saturation = 100;
+    int m_gamma = 100;
+    int m_rgb_r = 0;
+    int m_rgb_g = 0;
+    int m_rgb_b = 0;
     bool m_dithering_enabled = false;
     bool m_upscaling_enabled = false;
   #ifdef SUPPORT_UPSCALING

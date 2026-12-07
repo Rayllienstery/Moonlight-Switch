@@ -209,6 +209,34 @@ void Settings::set_mouse_scroll_multiplier(int percent)
 #endif
 }
 
+void Settings::set_brightness(int value) {
+    m_brightness = std::clamp(value, -100, 100);
+}
+
+void Settings::set_contrast(int value) {
+    m_contrast = std::clamp(value, 0, 200);
+}
+
+void Settings::set_saturation(int value) {
+    m_saturation = std::clamp(value, 0, 200);
+}
+
+void Settings::set_gamma(int value) {
+    m_gamma = std::clamp(value, 0, 200);
+}
+
+void Settings::set_rgb_r(int value) {
+    m_rgb_r = std::clamp(value, -100, 100);
+}
+
+void Settings::set_rgb_g(int value) {
+    m_rgb_g = std::clamp(value, -100, 100);
+}
+
+void Settings::set_rgb_b(int value) {
+    m_rgb_b = std::clamp(value, -100, 100);
+}
+
 void Settings::load() {
     loadBaseLayouts();
 
@@ -446,6 +474,45 @@ void Settings::load() {
             }
             if (json_t* stability_info = json_object_get(settings, "stability_info")) {
                 m_stability_info = json_typeof(stability_info) == JSON_TRUE;
+            }
+            if (json_t* mouse_l_shortcut =
+                    json_object_get(settings, "mouse_l_shortcut")) {
+                if (json_typeof(mouse_l_shortcut) == JSON_INTEGER) {
+                    const int value = (int)json_integer_value(mouse_l_shortcut);
+                    m_mouse_l_shortcut =
+                        value == (int)MouseLShortcut::WinTab
+                            ? MouseLShortcut::WinTab
+                            : MouseLShortcut::AltTab;
+                }
+            }
+
+            if (json_t* brightness = json_object_get(settings, "brightness")) {
+                if (json_typeof(brightness) == JSON_INTEGER)
+                    set_brightness((int)json_integer_value(brightness));
+            }
+            if (json_t* contrast = json_object_get(settings, "contrast")) {
+                if (json_typeof(contrast) == JSON_INTEGER)
+                    set_contrast((int)json_integer_value(contrast));
+            }
+            if (json_t* saturation = json_object_get(settings, "saturation")) {
+                if (json_typeof(saturation) == JSON_INTEGER)
+                    set_saturation((int)json_integer_value(saturation));
+            }
+            if (json_t* gamma = json_object_get(settings, "gamma")) {
+                if (json_typeof(gamma) == JSON_INTEGER)
+                    set_gamma((int)json_integer_value(gamma));
+            }
+            if (json_t* rgb_r = json_object_get(settings, "rgb_r")) {
+                if (json_typeof(rgb_r) == JSON_INTEGER)
+                    set_rgb_r((int)json_integer_value(rgb_r));
+            }
+            if (json_t* rgb_g = json_object_get(settings, "rgb_g")) {
+                if (json_typeof(rgb_g) == JSON_INTEGER)
+                    set_rgb_g((int)json_integer_value(rgb_g));
+            }
+            if (json_t* rgb_b = json_object_get(settings, "rgb_b")) {
+                if (json_typeof(rgb_b) == JSON_INTEGER)
+                    set_rgb_b((int)json_integer_value(rgb_b));
             }
 
             if (json_t* multimedia_keyboard_opacity =
@@ -718,6 +785,15 @@ void Settings::save()
                                 json_integer(m_multimedia_keyboard_opacity));
             json_object_set_new(settings, "stability_info",
                                 m_stability_info ? json_true() : json_false());
+            json_object_set_new(settings, "mouse_l_shortcut",
+                                json_integer((int)m_mouse_l_shortcut));
+            json_object_set_new(settings, "brightness", json_integer(m_brightness));
+            json_object_set_new(settings, "contrast", json_integer(m_contrast));
+            json_object_set_new(settings, "saturation", json_integer(m_saturation));
+            json_object_set_new(settings, "gamma", json_integer(m_gamma));
+            json_object_set_new(settings, "rgb_r", json_integer(m_rgb_r));
+            json_object_set_new(settings, "rgb_g", json_integer(m_rgb_g));
+            json_object_set_new(settings, "rgb_b", json_integer(m_rgb_b));
             json_object_set_new(settings, "volume_amplification", m_volume_amplification ? json_true() : json_false());
             json_object_set_new(settings, "stream_volume", json_integer(m_volume));
             json_object_set_new(settings, "overlay_hold_time", json_integer(m_overlay_options.holdTime));

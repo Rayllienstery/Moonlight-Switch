@@ -26,6 +26,9 @@ enum AudioBackend : int {
 
 enum KeyboardType : int { COMPACT, FULLSIZED };
 
+// Mouse-mode L shoulder shortcut (Raylee's Tweaks).
+enum class MouseLShortcut : int { AltTab = 0, WinTab = 1 };
+
 enum class ButtonOverrideType : int { NONE, SCREENSHOT, HOME, CHAT };
 
 struct KeyMappingLayout {
@@ -310,6 +313,30 @@ class Settings : public Singleton<Settings> {
     void set_stability_info(bool enabled) { m_stability_info = enabled; }
     [[nodiscard]] bool stability_info() const { return m_stability_info; }
 
+    void set_mouse_l_shortcut(MouseLShortcut shortcut) {
+        m_mouse_l_shortcut = shortcut;
+    }
+    [[nodiscard]] MouseLShortcut mouse_l_shortcut() const {
+        return m_mouse_l_shortcut;
+    }
+
+    // Client-side color grade applied in the Switch video shader.
+    // brightness/rgb_*: -100..100 (0 neutral), contrast/saturation/gamma: 0..200 (100 neutral).
+    void set_brightness(int value);
+    [[nodiscard]] int brightness() const { return m_brightness; }
+    void set_contrast(int value);
+    [[nodiscard]] int contrast() const { return m_contrast; }
+    void set_saturation(int value);
+    [[nodiscard]] int saturation() const { return m_saturation; }
+    void set_gamma(int value);
+    [[nodiscard]] int gamma() const { return m_gamma; }
+    void set_rgb_r(int value);
+    [[nodiscard]] int rgb_r() const { return m_rgb_r; }
+    void set_rgb_g(int value);
+    [[nodiscard]] int rgb_g() const { return m_rgb_g; }
+    void set_rgb_b(int value);
+    [[nodiscard]] int rgb_b() const { return m_rgb_b; }
+
     // Opacity percent for the mouse-mode multimedia strip (25..100).
     void set_multimedia_keyboard_opacity(int percent) {
         if (percent < 25)
@@ -431,6 +458,14 @@ class Settings : public Singleton<Settings> {
     bool m_multimedia_keyboard = true;
     int m_multimedia_keyboard_opacity = 75;
     bool m_stability_info = false;
+    MouseLShortcut m_mouse_l_shortcut = MouseLShortcut::AltTab;
+    int m_brightness = 0;
+    int m_contrast = 100;
+    int m_saturation = 100;
+    int m_gamma = 100;
+    int m_rgb_r = 0;
+    int m_rgb_g = 0;
+    int m_rgb_b = 0;
     int m_rumble_force = 100;
     int m_volume = 100;
     bool m_use_hw_decoding = true;

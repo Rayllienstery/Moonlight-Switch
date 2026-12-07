@@ -114,7 +114,8 @@
         "title": "Режим ввода мышью",
         "alt_tab": "Alt+Tab",
         "enter": "Enter",
-        "hide_panel": "Панель"
+        "hide_panel": "Панель",
+        "win_tab": "Win+Tab"
     },
     "settings": {
         "audio_backend": "Аудио драйвер",
@@ -218,7 +219,18 @@
         "multimedia_keyboard": "Мультимедийная клавиатура",
         "multimedia_keyboard_opacity": "Прозрачность",
         "stability": "Стабильность",
-        "stability_info": "Показать статистику"
+        "stability_info": "Показать статистику",
+        "color_grade": "Цветокор",
+        "brightness": "Яркость",
+        "contrast": "Контраст",
+        "saturation": "Насыщенность",
+        "gamma": "Гамма",
+        "color_save": "Сохранить",
+        "color_reset": "Сброс",
+        "rgb_r": "Красный",
+        "rgb_g": "Зелёный",
+        "rgb_b": "Синий",
+        "mouse_l": "Кнопка L"
     },
     "title": "Moonlight"
 }

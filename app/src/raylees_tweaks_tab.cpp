@@ -29,6 +29,24 @@ int opacityProgressToPercent(float progress) {
     return percent;
 }
 
+float bipolarToProgress(int value) { return (value + 100) / 200.0f; }
+
+int progressToBipolar(float progress) {
+    return std::clamp((int)std::lround(progress * 200.0f - 100.0f), -100, 100);
+}
+
+float percentToProgress(int value) { return value / 200.0f; }
+
+int progressToPercent(float progress) {
+    return std::clamp((int)std::lround(progress * 200.0f), 0, 200);
+}
+
+std::string formatSigned(int value) {
+    if (value > 0)
+        return "+" + std::to_string(value);
+    return std::to_string(value);
+}
+
 } // namespace
 
 void RayleesTweaksTab::refreshMultimediaOpacityVisibility() {
@@ -76,6 +94,20 @@ RayleesTweaksTab::RayleesTweaksTab() {
                             Settings::instance().save();
                         });
 
+    mouseLShortcut->setText("tweaks/mouse_l"_i18n);
+    mouseLShortcut->setData(
+        {"mouse_input/alt_tab"_i18n, "mouse_input/win_tab"_i18n});
+    mouseLShortcut->setSelection(
+        Settings::instance().mouse_l_shortcut() == MouseLShortcut::WinTab ? 1
+                                                                         : 0);
+    mouseLShortcut->getEvent()->subscribe([](int selected) {
+        Settings::instance().set_mouse_l_shortcut(
+            selected == 1 ? MouseLShortcut::WinTab : MouseLShortcut::AltTab);
+        Settings::instance().save();
+    });
+
+    bindColorGradeControls();
+
     const auto hosts = Settings::instance().hosts();
     linkTest->setText("Link test");
     if (hosts.empty()) {
@@ -107,6 +139,78 @@ RayleesTweaksTab::RayleesTweaksTab() {
         Application::pushActivity(new Activity(frame));
         return true;
     });
+}
+
+void RayleesTweaksTab::bindColorGradeControls() {
+    const int brightness = Settings::instance().brightness();
+    brightnessHeader->setSubtitle(formatSigned(brightness));
+    brightnessSlider->getProgressEvent()->subscribe([this](float value) {
+        const int next = progressToBipolar(value);
+        Settings::instance().set_brightness(next);
+        Settings::instance().save();
+        brightnessHeader->setSubtitle(formatSigned(next));
+    });
+    brightnessSlider->setProgress(bipolarToProgress(brightness));
+
+    const int contrast = Settings::instance().contrast();
+    contrastHeader->setSubtitle(std::to_string(contrast) + "%");
+    contrastSlider->getProgressEvent()->subscribe([this](float value) {
+        const int next = progressToPercent(value);
+        Settings::instance().set_contrast(next);
+        Settings::instance().save();
+        contrastHeader->setSubtitle(std::to_string(next) + "%");
+    });
+    contrastSlider->setProgress(percentToProgress(contrast));
+
+    const int saturation = Settings::instance().saturation();
+    saturationHeader->setSubtitle(std::to_string(saturation) + "%");
+    saturationSlider->getProgressEvent()->subscribe([this](float value) {
+        const int next = progressToPercent(value);
+        Settings::instance().set_saturation(next);
+        Settings::instance().save();
+        saturationHeader->setSubtitle(std::to_string(next) + "%");
+    });
+    saturationSlider->setProgress(percentToProgress(saturation));
+
+    const int gamma = Settings::instance().gamma();
+    gammaHeader->setSubtitle(std::to_string(gamma) + "%");
+    gammaSlider->getProgressEvent()->subscribe([this](float value) {
+        const int next = progressToPercent(value);
+        Settings::instance().set_gamma(next);
+        Settings::instance().save();
+        gammaHeader->setSubtitle(std::to_string(next) + "%");
+    });
+    gammaSlider->setProgress(percentToProgress(gamma));
+
+    const int rgbR = Settings::instance().rgb_r();
+    rgbRHeader->setSubtitle(formatSigned(rgbR));
+    rgbRSlider->getProgressEvent()->subscribe([this](float value) {
+        const int next = progressToBipolar(value);
+        Settings::instance().set_rgb_r(next);
+        Settings::instance().save();
+        rgbRHeader->setSubtitle(formatSigned(next));
+    });
+    rgbRSlider->setProgress(bipolarToProgress(rgbR));
+
+    const int rgbG = Settings::instance().rgb_g();
+    rgbGHeader->setSubtitle(formatSigned(rgbG));
+    rgbGSlider->getProgressEvent()->subscribe([this](float value) {
+        const int next = progressToBipolar(value);
+        Settings::instance().set_rgb_g(next);
+        Settings::instance().save();
+        rgbGHeader->setSubtitle(formatSigned(next));
+    });
+    rgbGSlider->setProgress(bipolarToProgress(rgbG));
+
+    const int rgbB = Settings::instance().rgb_b();
+    rgbBHeader->setSubtitle(formatSigned(rgbB));
+    rgbBSlider->getProgressEvent()->subscribe([this](float value) {
+        const int next = progressToBipolar(value);
+        Settings::instance().set_rgb_b(next);
+        Settings::instance().save();
+        rgbBHeader->setSubtitle(formatSigned(next));
+    });
+    rgbBSlider->setProgress(bipolarToProgress(rgbB));
 }
 
 RayleesTweaksTab::~RayleesTweaksTab() { Settings::instance().save(); }

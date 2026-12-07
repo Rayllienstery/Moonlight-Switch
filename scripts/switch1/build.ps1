@@ -13,6 +13,7 @@
   .\scripts\switch1\build.ps1
   .\scripts\switch1\build.ps1 -Clean
   .\scripts\switch1\build.ps1 -CopyToDesktop
+  .\scripts\switch1\build.ps1 -CopyToDesktop -DeployMtp
 #>
 [CmdletBinding()]
 param(
@@ -20,6 +21,8 @@ param(
     [string]$BuildDir = 'build/switch',
     [switch]$Clean,
     [switch]$CopyToDesktop,
+    # Silent DBI MTP push to Homebrew/Moon-Stock (no Explorer confirm dialogs).
+    [switch]$DeployMtp,
     [switch]$Pull
 )
 
@@ -109,6 +112,18 @@ try {
         $desk = [Environment]::GetFolderPath('Desktop')
         Copy-Item -LiteralPath $stock -Destination (Join-Path $desk 'Moon-Stock.nro') -Force
         Write-Host "Copied to Desktop\Moon-Stock.nro"
+    }
+
+    if ($DeployMtp) {
+        $deploy = Join-Path $PSScriptRoot 'deploy-mtp.ps1'
+        $payload = if (Test-Path -LiteralPath $stock) { $stock } else { $nro }
+        Write-Host ""
+        Write-Host "Deploying via DBI MTP ..."
+        try {
+            & $deploy -NroPath $payload
+        } catch {
+            Write-Warning "MTP deploy skipped/failed: $($_.Exception.Message)"
+        }
     }
 }
 finally {

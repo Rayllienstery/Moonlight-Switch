@@ -19,13 +19,15 @@ Hello from the coding agent that helped wire a chunk of this release — enjoy t
 - **Live link test** that shows picture and names why a connection is bad.
 - **Wake-on-LAN** using the saved host Ethernet MAC (and a clear message when there is no MAC).
 - **Orange-screen / sleep safety** — stream ends when the Switch loses focus (HOME / sleep), so the session does not keep decoding across suspend.
+- **Color grade** — brightness / contrast / saturation / gamma / RGB from Raylee's Tweaks (and in-stream overlay).
 - **Mouse mode**
   - D-pad sends arrow keys.
-  - Optional **multimedia keyboard** strip (Play / Vol / Mute, Alt+Tab with sticky Alt, Alt latch button, Win+Tab, clipboard shortcuts, opacity).
-  - **Y = Enter**; left click and Enter release sticky Alt.
+  - Optional **multimedia keyboard** strip: Win+A (Quick Settings), Material Play/Vol/Mute icons, Alt+Tab with sticky Alt, Alt latch, Win+Tab, clipboard shortcuts, opacity.
+  - **A = Enter**; left click and Enter release sticky Alt.
+  - **L** = Alt+Tab or Win+Tab (choice in Raylee's Tweaks / overlay).
   - Cleaner top hint strip (no stick titles; minus still hides the bar, without a hint label; R toggles the strip with eye + Panel).
 - **Host unit tests** for sticky-Alt / mouse-mode policy (`scripts/run_host_tests.ps1`).
-- **Switch OLED one-shot Docker build** scripts under `scripts/switch1`.
+- **Switch OLED one-shot Docker build** + silent DBI MTP deploy scripts under `scripts/switch1`.
 
 ## Screenshots
 <details>

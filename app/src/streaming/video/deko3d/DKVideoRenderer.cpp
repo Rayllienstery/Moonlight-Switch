@@ -78,21 +78,27 @@ namespace
     struct Transformation
     {
         // std140 layout for:
-        //   mat3 yuvmat; vec3 offset; vec4 uv_data;
+        //   mat3 yuvmat; vec3 offset; vec4 uv_data; vec4 color_adjust; vec4 color_rgb;
         // mat3 is stored as 3 vec4 columns in std140.
         alignas(16) float yuvmat_col0[4];
         alignas(16) float yuvmat_col1[4];
         alignas(16) float yuvmat_col2[4];
         alignas(16) float offset[4];
         alignas(16) float uv_data[4];
+        alignas(16) float color_adjust[4];
+        alignas(16) float color_rgb[4];
     };
 
-    static_assert(sizeof(Transformation) == 80,
+    static_assert(sizeof(Transformation) == 112,
                   "Transformation must match std140 layout");
     static_assert(offsetof(Transformation, offset) == 48,
                   "Unexpected std140 offset for offset");
     static_assert(offsetof(Transformation, uv_data) == 64,
                   "Unexpected std140 offset for uv_data");
+    static_assert(offsetof(Transformation, color_adjust) == 80,
+                  "Unexpected std140 offset for color_adjust");
+    static_assert(offsetof(Transformation, color_rgb) == 96,
+                  "Unexpected std140 offset for color_rgb");
 
 #ifdef SUPPORT_UPSCALING
     struct EasuConstants
@@ -819,6 +825,22 @@ void DKVideoRenderer::recordStaticCommands(AVFrame* frame) {
     displayTransformState.offset[2] = colorOffset[2];
     displayTransformState.offset[3] = 0.0f;
 
+    displayTransformState.color_adjust[0] =
+        Settings::instance().brightness() / 100.0f;
+    displayTransformState.color_adjust[1] =
+        Settings::instance().contrast() / 100.0f;
+    displayTransformState.color_adjust[2] =
+        Settings::instance().saturation() / 100.0f;
+    displayTransformState.color_adjust[3] =
+        Settings::instance().gamma() / 100.0f;
+    displayTransformState.color_rgb[0] =
+        Settings::instance().rgb_r() / 100.0f;
+    displayTransformState.color_rgb[1] =
+        Settings::instance().rgb_g() / 100.0f;
+    displayTransformState.color_rgb[2] =
+        Settings::instance().rgb_b() / 100.0f;
+    displayTransformState.color_rgb[3] = 0.0f;
+
     const SourceViewport sourceViewport = getSourceViewport(
         m_frame_width, m_frame_height, m_screen_width, m_screen_height);
     setTransformUvData(displayTransformState, sourceViewport, m_frame_width,
@@ -931,6 +953,13 @@ void DKVideoRenderer::recordStaticCommands(AVFrame* frame) {
 
     m_color_space = colorSpace;
     m_color_full = colorFull;
+    m_brightness = Settings::instance().brightness();
+    m_contrast = Settings::instance().contrast();
+    m_saturation = Settings::instance().saturation();
+    m_gamma = Settings::instance().gamma();
+    m_rgb_r = Settings::instance().rgb_r();
+    m_rgb_g = Settings::instance().rgb_g();
+    m_rgb_b = Settings::instance().rgb_b();
     m_dithering_enabled = useDithering;
     m_upscaling_enabled = useUpscaling;
     m_dithering_requested = requestedDithering;
@@ -971,9 +1000,18 @@ void DKVideoRenderer::updateRenderState(int width, int height, AVFrame* frame) {
     const bool ditheringChanged = m_dithering_requested != requestedDithering;
     const bool upscalingChanged = m_upscaling_requested != requestedUpscaling;
     const bool rcasChanged = m_rcas_requested != requestedRcas;
+    const bool colorAdjustChanged =
+        m_brightness != Settings::instance().brightness() ||
+        m_contrast != Settings::instance().contrast() ||
+        m_saturation != Settings::instance().saturation() ||
+        m_gamma != Settings::instance().gamma() ||
+        m_rgb_r != Settings::instance().rgb_r() ||
+        m_rgb_g != Settings::instance().rgb_g() ||
+        m_rgb_b != Settings::instance().rgb_b();
 
     if (!frameSizeChanged && !screenSizeChanged && !colorChanged &&
-        !ditheringChanged && !upscalingChanged && !rcasChanged) {
+        !ditheringChanged && !upscalingChanged && !rcasChanged &&
+        !colorAdjustChanged) {
         return;
     }
 

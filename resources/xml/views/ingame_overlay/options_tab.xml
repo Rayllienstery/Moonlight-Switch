@@ -135,6 +135,13 @@
 
             <brls:BooleanCell
                 id="stability_info"/>
+
+            <brls:SelectorCell
+                id="mouse_l_shortcut"/>
+
+            <brls:DetailCell
+                id="color_grade"
+                title="@i18n/tweaks/color_grade"/>
         
         </brls:Box>
     

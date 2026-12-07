@@ -18,13 +18,13 @@ class KeyboardToolbarButton : public brls::Box {
     KeyboardToolbarButton(const std::string& title, short keyCode,
                           char modifiers = 0);
     KeyboardToolbarButton(const std::string& title,
-                          std::function<void()> action);
+                          std::function<void()> action, bool icon = false);
 
     void setLatched(bool latched);
     [[nodiscard]] bool isLatched() const { return latched; }
 
   private:
-    void setup(const std::string& title);
+    void setup(const std::string& title, bool icon = false);
     void refreshChrome();
     std::function<void()> action;
     brls::Label* label = nullptr;
@@ -40,6 +40,7 @@ class KeyboardToolbarView : public brls::Box {
     void setAltHeld(bool held);
     void toggleAlt();
     void performAltTab();
+    void performWinTab();
     [[nodiscard]] bool isAltHeld() const { return stickyAlt.isHeld(); }
     void releaseAlt();
 

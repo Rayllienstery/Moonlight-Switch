@@ -39,16 +39,20 @@ void pulseKey(short vk, char modifiers, char flags = 0) {
 
 void pulseMediaKey(short vk) { pulseKey(vk, MODIFIER_EXTENDED, 0); }
 
-void pulseWinTab() {
+void pulseWinChord(short vk) {
     short win = normalizedVk(kVkLWin);
-    short tab = normalizedVk(kVkTab);
+    short key = normalizedVk(vk);
     LiSendKeyboardEvent2(win, KEY_ACTION_DOWN, MODIFIER_EXTENDED, 0);
-    LiSendKeyboardEvent2(tab, KEY_ACTION_DOWN, 0, 0);
-    brls::delay(100, [win, tab]() {
-        LiSendKeyboardEvent2(tab, KEY_ACTION_UP, 0, 0);
+    LiSendKeyboardEvent2(key, KEY_ACTION_DOWN, 0, 0);
+    brls::delay(100, [win, key]() {
+        LiSendKeyboardEvent2(key, KEY_ACTION_UP, 0, 0);
         LiSendKeyboardEvent2(win, KEY_ACTION_UP, MODIFIER_EXTENDED, 0);
     });
 }
+
+void pulseWinTab() { pulseWinChord(kVkTab); }
+
+void pulseWinA() { pulseWinChord(kVkKeyA); }
 
 void pulseTabOnly() {
     short tab = normalizedVk(kVkTab);
@@ -87,13 +91,13 @@ void KeyboardToolbarButton::setLatched(bool value) {
     refreshChrome();
 }
 
-void KeyboardToolbarButton::setup(const std::string& title) {
+void KeyboardToolbarButton::setup(const std::string& title, bool icon) {
     setFocusable(false);
     setHideHighlightBackground(true);
     setHideClickAnimation(true);
 
     setHeight(kButtonHeight);
-    setMinWidth(56);
+    setMinWidth(icon ? 48 : 56);
     setGrow(1.0f);
     setMargins(2, 2, 2, 2);
 
@@ -104,7 +108,16 @@ void KeyboardToolbarButton::setup(const std::string& title) {
     label = new Label();
     label->setHorizontalAlign(HorizontalAlign::CENTER);
     label->setVerticalAlign(VerticalAlign::CENTER);
-    label->setFontSize(15);
+    // Icon glyphs must use Material directly: Switch NintendoExt steals E0xx
+    // via the regular-font fallback chain (settings E8xx still reached Material).
+    if (icon) {
+        label->setFontSize(26.f);
+        const int material = Application::getFont(FONT_MATERIAL_ICONS);
+        if (material != FONT_INVALID)
+            label->setFont(material);
+    } else {
+        label->setFontSize(15.f);
+    }
     label->setText(title);
     addView(label);
     refreshChrome();
@@ -125,9 +138,10 @@ KeyboardToolbarButton::KeyboardToolbarButton(const std::string& title,
 }
 
 KeyboardToolbarButton::KeyboardToolbarButton(const std::string& title,
-                                             std::function<void()> customAction)
+                                             std::function<void()> customAction,
+                                             bool icon)
     : action(std::move(customAction)) {
-    setup(title);
+    setup(title, icon);
 }
 
 KeyboardToolbarView::KeyboardToolbarView() : Box(Axis::ROW) {
@@ -141,15 +155,24 @@ KeyboardToolbarView::KeyboardToolbarView() : Box(Axis::ROW) {
     setFocusable(false);
     applyOpacityFromSettings();
 
-    // Play Vol+ Vol- Mute | AltTab Alt WinTab | Copy Cut Paste Undo | All
+    // Material: settings / play_arrow / volume_up / volume_down / volume_off
+    constexpr const char* kIconSettings = "\uE8B8";
+    constexpr const char* kIconPlay = "\uE037";
+    constexpr const char* kIconVolUp = "\uE050";
+    constexpr const char* kIconVolDown = "\uE04D";
+    constexpr const char* kIconMute = "\uE04F";
+
+    // WinA | Play Vol+ Vol- Mute | AltTab Alt WinTab | Copy Cut Paste Undo | All
+    addView(new KeyboardToolbarButton(kIconSettings, pulseWinA, true));
+    addView(makeDivider());
     addView(new KeyboardToolbarButton(
-        "Play", []() { pulseMediaKey(kVkMediaPlayPause); }));
+        kIconPlay, []() { pulseMediaKey(kVkMediaPlayPause); }, true));
     addView(new KeyboardToolbarButton(
-        "Vol+", []() { pulseMediaKey(kVkVolumeUp); }));
+        kIconVolUp, []() { pulseMediaKey(kVkVolumeUp); }, true));
     addView(new KeyboardToolbarButton(
-        "Vol-", []() { pulseMediaKey(kVkVolumeDown); }));
+        kIconVolDown, []() { pulseMediaKey(kVkVolumeDown); }, true));
     addView(new KeyboardToolbarButton(
-        "Mute", []() { pulseMediaKey(kVkVolumeMute); }));
+        kIconMute, []() { pulseMediaKey(kVkVolumeMute); }, true));
     addView(makeDivider());
     addView(new KeyboardToolbarButton(
         "AltTab", [this]() { performAltTab(); }));
@@ -199,3 +222,5 @@ void KeyboardToolbarView::performAltTab() {
     if (result.shouldPulseTab)
         pulseTabOnly();
 }
+
+void KeyboardToolbarView::performWinTab() { pulseWinTab(); }

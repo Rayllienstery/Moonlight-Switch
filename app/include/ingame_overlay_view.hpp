@@ -71,6 +71,8 @@ class OptionsTab : public brls::Box {
     BRLS_BIND(BooleanSliderCell, ditheringButton, "dithering");
     BRLS_BIND(BooleanSliderCell, rcasButton, "rcas");
     BRLS_BIND(brls::BooleanCell, stabilityInfoButton, "stability_info");
+    BRLS_BIND(brls::SelectorCell, mouseLShortcut, "mouse_l_shortcut");
+    BRLS_BIND(brls::DetailCell, colorGradeButton, "color_grade");
     BRLS_BIND(brls::BooleanCell, debugButton, "debug");
     BRLS_BIND(brls::BooleanCell, upscalingButton, "upscaling");
     BRLS_BIND(brls::SelectorCell, upscalingModeButton, "upscaling_mode");

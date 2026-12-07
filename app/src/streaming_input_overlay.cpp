@@ -208,8 +208,26 @@ void StreamingInputOverlay::toggleToolbarVisibility() {
     refreshToolbarVisibility();
 }
 
-void StreamingInputOverlay::sendAltTab() {
-    // Sticky Alt + one Tab. Matches toolbar AltTab / OS Alt+Tab hold.
+void StreamingInputOverlay::sendLShortcut() {
+    // L: Alt+Tab (sticky Alt) or Win+Tab, from Raylee's Tweaks.
+    if (Settings::instance().mouse_l_shortcut() == MouseLShortcut::WinTab) {
+        if (keyboardToolbar) {
+            keyboardToolbar->performWinTab();
+            return;
+        }
+        constexpr short kVkLWin = 0x5B;
+        constexpr short kVkTab = 0x09;
+        const short win = (short)(kVkLWin | 0x8000);
+        const short tab = (short)(kVkTab | 0x8000);
+        LiSendKeyboardEvent2(win, KEY_ACTION_DOWN, MODIFIER_EXTENDED, 0);
+        LiSendKeyboardEvent2(tab, KEY_ACTION_DOWN, 0, 0);
+        brls::delay(100, [win, tab]() {
+            LiSendKeyboardEvent2(tab, KEY_ACTION_UP, 0, 0);
+            LiSendKeyboardEvent2(win, KEY_ACTION_UP, MODIFIER_EXTENDED, 0);
+        });
+        return;
+    }
+
     if (keyboardToolbar) {
         keyboardToolbar->performAltTab();
         return;
@@ -326,16 +344,19 @@ void StreamingInputOverlay::populateHintWithDefaultItems() {
                                            }));
 
     actionsToFree.push_back(registerAction("mouse_input/enter"_i18n,
-                                           ControllerButton::BUTTON_Y,
+                                           ControllerButton::BUTTON_A,
                                            [this](View* view) {
                                                this->sendEnter();
                                                return true;
                                            }));
 
-    actionsToFree.push_back(registerAction("mouse_input/alt_tab"_i18n,
-                                           ControllerButton::BUTTON_LB,
+    const std::string lHint =
+        Settings::instance().mouse_l_shortcut() == MouseLShortcut::WinTab
+            ? "mouse_input/win_tab"_i18n
+            : "mouse_input/alt_tab"_i18n;
+    actionsToFree.push_back(registerAction(lHint, ControllerButton::BUTTON_LB,
                                            [this](View* view) {
-                                               this->sendAltTab();
+                                               this->sendLShortcut();
                                                return true;
                                            }));
 

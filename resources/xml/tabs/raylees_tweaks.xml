@@ -53,6 +53,96 @@
                 id="stability_info"/>
 
             <brls:Header
+                title="@i18n/tweaks/mouse_l"
+                paddingTop="60"
+                lineTop="1px"/>
+
+            <brls:SelectorCell
+                id="mouse_l_shortcut"/>
+
+            <brls:Header
+                title="@i18n/tweaks/color_grade"
+                paddingTop="60"
+                lineTop="1px"/>
+
+            <brls:Header
+                id="brightness_header"
+                title="@i18n/tweaks/brightness"
+                subtitle="0"/>
+
+            <brls:Slider
+                id="brightness"
+                width="auto"
+                height="84"
+                grow="1"/>
+
+            <brls:Header
+                id="contrast_header"
+                title="@i18n/tweaks/contrast"
+                subtitle="100%"/>
+
+            <brls:Slider
+                id="contrast"
+                width="auto"
+                height="84"
+                grow="1"/>
+
+            <brls:Header
+                id="saturation_header"
+                title="@i18n/tweaks/saturation"
+                subtitle="100%"/>
+
+            <brls:Slider
+                id="saturation"
+                width="auto"
+                height="84"
+                grow="1"/>
+
+            <brls:Header
+                id="gamma_header"
+                title="@i18n/tweaks/gamma"
+                subtitle="100%"/>
+
+            <brls:Slider
+                id="gamma"
+                width="auto"
+                height="84"
+                grow="1"/>
+
+            <brls:Header
+                id="rgb_r_header"
+                title="@i18n/tweaks/rgb_r"
+                subtitle="0"/>
+
+            <brls:Slider
+                id="rgb_r"
+                width="auto"
+                height="84"
+                grow="1"/>
+
+            <brls:Header
+                id="rgb_g_header"
+                title="@i18n/tweaks/rgb_g"
+                subtitle="0"/>
+
+            <brls:Slider
+                id="rgb_g"
+                width="auto"
+                height="84"
+                grow="1"/>
+
+            <brls:Header
+                id="rgb_b_header"
+                title="@i18n/tweaks/rgb_b"
+                subtitle="0"/>
+
+            <brls:Slider
+                id="rgb_b"
+                width="auto"
+                height="84"
+                grow="1"/>
+
+            <brls:Header
                 title="@i18n/tweaks/link_test"
                 paddingTop="60"
                 lineTop="1px"/>

@@ -40,7 +40,7 @@ class StreamingInputOverlay : public brls::Box {
     void toggleHintsVisibility();
     void releaseArrowKeys();
     void syncArrowKey(bool pressed, bool& wasPressed, short keyCode);
-    void sendAltTab();
+    void sendLShortcut();
     void sendEnter();
 
     void populateHintWithDefaultItems();

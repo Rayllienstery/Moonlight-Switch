@@ -114,7 +114,8 @@
         "title": "Modalità input del mouse",
         "alt_tab": "Alt+Tab",
         "enter": "Enter",
-        "hide_panel": "Panel"
+        "hide_panel": "Panel",
+        "win_tab": "Win+Tab"
     },
     "settings": {
         "audio_backend": "Audio driver",
@@ -218,7 +219,18 @@
         "multimedia_keyboard": "Multimedia Keyboard",
         "multimedia_keyboard_opacity": "Opacity",
         "stability": "Stability",
-        "stability_info": "Show statistics"
+        "stability_info": "Show statistics",
+        "color_grade": "Color grade",
+        "brightness": "Brightness",
+        "contrast": "Contrast",
+        "saturation": "Saturation",
+        "gamma": "Gamma",
+        "color_save": "Save",
+        "color_reset": "Reset",
+        "rgb_r": "Red",
+        "rgb_g": "Green",
+        "rgb_b": "Blue",
+        "mouse_l": "L button"
     },
     "title": "Moonlight"
 }
