@@ -11,8 +11,8 @@ android {
     defaultConfig {
         minSdkVersion 21
         targetSdkVersion 35
-        versionCode 3
-        versionName "1.9.0"
+        versionCode 4
+        versionName "1.9.1"
         externalNativeBuild {
             ndkBuild {
                 arguments "APP_PLATFORM=android-21"

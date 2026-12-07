@@ -59,7 +59,8 @@ ColorGradeOverlay::ColorGradeOverlay(StreamingView* streamView)
         },
         true, true);
 
-    // D-pad / stick NAV adjust the current value.
+    // D-pad only via BUTTON_* — NAV_* mirrors the same press on Switch and
+    // would double every nudge (1→2, 5→10).
     registerAction(
         "", BUTTON_LEFT,
         [this](View*) {
@@ -83,34 +84,6 @@ ColorGradeOverlay::ColorGradeOverlay(StreamingView* streamView)
         true, true);
     registerAction(
         "", BUTTON_DOWN,
-        [this](View*) {
-            nudge(-5);
-            return true;
-        },
-        true, true);
-    registerAction(
-        "", BUTTON_NAV_LEFT,
-        [this](View*) {
-            nudge(-1);
-            return true;
-        },
-        true, true);
-    registerAction(
-        "", BUTTON_NAV_RIGHT,
-        [this](View*) {
-            nudge(1);
-            return true;
-        },
-        true, true);
-    registerAction(
-        "", BUTTON_NAV_UP,
-        [this](View*) {
-            nudge(5);
-            return true;
-        },
-        true, true);
-    registerAction(
-        "", BUTTON_NAV_DOWN,
         [this](View*) {
             nudge(-5);
             return true;
@@ -147,13 +120,32 @@ void ColorGradeOverlay::restoreSnapshot() {
 }
 
 void ColorGradeOverlay::applyDefaults() {
-    Settings::instance().set_brightness(0);
-    Settings::instance().set_contrast(100);
-    Settings::instance().set_saturation(100);
-    Settings::instance().set_gamma(100);
-    Settings::instance().set_rgb_r(0);
-    Settings::instance().set_rgb_g(0);
-    Settings::instance().set_rgb_b(0);
+    // A resets only the focused slider, not the whole grade.
+    switch (static_cast<Param>(selected)) {
+    case Param::Brightness:
+        Settings::instance().set_brightness(0);
+        break;
+    case Param::Contrast:
+        Settings::instance().set_contrast(100);
+        break;
+    case Param::Saturation:
+        Settings::instance().set_saturation(100);
+        break;
+    case Param::Gamma:
+        Settings::instance().set_gamma(100);
+        break;
+    case Param::Red:
+        Settings::instance().set_rgb_r(0);
+        break;
+    case Param::Green:
+        Settings::instance().set_rgb_g(0);
+        break;
+    case Param::Blue:
+        Settings::instance().set_rgb_b(0);
+        break;
+    default:
+        return;
+    }
     dirty = true;
 }
 
@@ -229,7 +221,8 @@ void ColorGradeOverlay::cycleSelection(int step) {
 void ColorGradeOverlay::closeKeeping() {
     Settings::instance().save();
     dirty = false;
-    dismiss();
+    // Pushed as a bare Activity (no AppletFrame) — View::dismiss() is a no-op.
+    Application::popActivity(TransitionAnimation::NONE);
 }
 
 void ColorGradeOverlay::drawLegend(NVGcontext* vg, float x, float y, float width,
@@ -247,24 +240,40 @@ void ColorGradeOverlay::drawLegend(NVGcontext* vg, float x, float y, float width
 
     nvgFontFaceId(vg, Application::getFont(FONT_REGULAR));
     nvgFontSize(vg, 14);
-    nvgTextAlign(vg, NVG_ALIGN_RIGHT | NVG_ALIGN_BOTTOM);
 
-    const float right = x + width - 18.0f;
-    const float bottom = y + height - 18.0f;
+    float bounds[4];
+    float maxW = 0.0f;
+    for (const auto& line : {line1, line2, line3}) {
+        nvgTextBounds(vg, 0, 0, line.c_str(), nullptr, bounds);
+        maxW = std::max(maxW, bounds[2] - bounds[0]);
+    }
+
     const float lineH = 18.0f;
+    const float padX = 14.0f;
+    const float padY = 12.0f;
+    const float boxW = maxW + padX * 2;
+    const float boxH = lineH * 3 + padY * 2;
+    const float boxX = x + width - boxW - 16.0f;
+    const float boxY = y + height - boxH - 16.0f;
 
-    auto drawLine = [&](const std::string& text, float rowY) {
-        nvgFontBlur(vg, 2.2f);
-        nvgFillColor(vg, nvgRGBA(0, 0, 0, 170));
-        nvgText(vg, right + 1, rowY + 1, text.c_str(), nullptr);
-        nvgFontBlur(vg, 0);
-        nvgFillColor(vg, nvgRGBA(235, 235, 235, 230));
-        nvgText(vg, right, rowY, text.c_str(), nullptr);
-    };
+    nvgBeginPath(vg);
+    nvgRoundedRect(vg, boxX, boxY, boxW, boxH, 8);
+    nvgFillColor(vg, nvgRGBA(0, 0, 0, 200));
+    nvgFill(vg);
+    nvgBeginPath(vg);
+    nvgRoundedRect(vg, boxX, boxY, boxW, boxH, 8);
+    nvgStrokeWidth(vg, 1.0f);
+    nvgStrokeColor(vg, nvgRGBA(255, 255, 255, 40));
+    nvgStroke(vg);
 
-    drawLine(line3, bottom);
-    drawLine(line2, bottom - lineH);
-    drawLine(line1, bottom - lineH * 2);
+    nvgTextAlign(vg, NVG_ALIGN_LEFT | NVG_ALIGN_MIDDLE);
+    const float textX = boxX + padX;
+    float rowY = boxY + padY + lineH * 0.5f;
+    for (const auto& line : {line1, line2, line3}) {
+        nvgFillColor(vg, nvgRGBA(235, 235, 235, 240));
+        nvgText(vg, textX, rowY, line.c_str(), nullptr);
+        rowY += lineH;
+    }
 }
 
 void ColorGradeOverlay::draw(NVGcontext* vg, float x, float y, float width,
@@ -276,6 +285,16 @@ void ColorGradeOverlay::draw(NVGcontext* vg, float x, float y, float width,
     const float panelH = pad * 2 + rowH * sliderRows;
     const float panelX = x + 16.0f;
     const float panelY = y + height - panelH - 16.0f;
+
+    nvgBeginPath(vg);
+    nvgRoundedRect(vg, panelX, panelY, panelW, panelH, 10);
+    nvgFillColor(vg, nvgRGBA(0, 0, 0, 200));
+    nvgFill(vg);
+    nvgBeginPath(vg);
+    nvgRoundedRect(vg, panelX, panelY, panelW, panelH, 10);
+    nvgStrokeWidth(vg, 1.0f);
+    nvgStrokeColor(vg, nvgRGBA(255, 255, 255, 40));
+    nvgStroke(vg);
 
     nvgFontFaceId(vg, Application::getFont(FONT_REGULAR));
     nvgTextAlign(vg, NVG_ALIGN_LEFT | NVG_ALIGN_MIDDLE);
