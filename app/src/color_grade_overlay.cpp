@@ -2,6 +2,7 @@
 
 #include "Settings.hpp"
 
+#include <borealis/views/hint.hpp>
 #include <algorithm>
 
 using namespace brls;
@@ -26,20 +27,95 @@ ColorGradeOverlay::ColorGradeOverlay(StreamingView* streamView)
     setHideHighlightBorder(true);
     captureSnapshot();
 
+    // B = exit (keep live values). A = reset defaults.
     registerAction(
         "hints/back"_i18n, BUTTON_B,
         [this](View*) {
-            closeDiscarding();
+            closeKeeping();
             return true;
         },
         true);
     registerAction(
-        "hints/ok"_i18n, BUTTON_A,
+        "tweaks/color_reset"_i18n, BUTTON_A,
         [this](View*) {
-            activateSelected();
+            applyDefaults();
             return true;
         },
         true);
+
+    // L/R change which parameter is selected (not D-pad — stream UI steals it).
+    registerAction(
+        "", BUTTON_LB,
+        [this](View*) {
+            cycleSelection(-1);
+            return true;
+        },
+        true, true);
+    registerAction(
+        "", BUTTON_RB,
+        [this](View*) {
+            cycleSelection(1);
+            return true;
+        },
+        true, true);
+
+    // D-pad / stick NAV adjust the current value.
+    registerAction(
+        "", BUTTON_LEFT,
+        [this](View*) {
+            nudge(-1);
+            return true;
+        },
+        true, true);
+    registerAction(
+        "", BUTTON_RIGHT,
+        [this](View*) {
+            nudge(1);
+            return true;
+        },
+        true, true);
+    registerAction(
+        "", BUTTON_UP,
+        [this](View*) {
+            nudge(5);
+            return true;
+        },
+        true, true);
+    registerAction(
+        "", BUTTON_DOWN,
+        [this](View*) {
+            nudge(-5);
+            return true;
+        },
+        true, true);
+    registerAction(
+        "", BUTTON_NAV_LEFT,
+        [this](View*) {
+            nudge(-1);
+            return true;
+        },
+        true, true);
+    registerAction(
+        "", BUTTON_NAV_RIGHT,
+        [this](View*) {
+            nudge(1);
+            return true;
+        },
+        true, true);
+    registerAction(
+        "", BUTTON_NAV_UP,
+        [this](View*) {
+            nudge(5);
+            return true;
+        },
+        true, true);
+    registerAction(
+        "", BUTTON_NAV_DOWN,
+        [this](View*) {
+            nudge(-5);
+            return true;
+        },
+        true, true);
 }
 
 ColorGradeOverlay::~ColorGradeOverlay() = default;
@@ -143,72 +219,61 @@ void ColorGradeOverlay::setCurrentValue(int value) {
     dirty = true;
 }
 
-void ColorGradeOverlay::nudge(int delta) {
-    if (selected >= static_cast<int>(Param::Reset))
-        return;
-    setCurrentValue(currentValue() + delta);
-}
+void ColorGradeOverlay::nudge(int delta) { setCurrentValue(currentValue() + delta); }
 
 void ColorGradeOverlay::cycleSelection(int step) {
     const int count = static_cast<int>(Param::Count);
     selected = (selected + step + count) % count;
 }
 
-void ColorGradeOverlay::activateSelected() {
-    if (selected == static_cast<int>(Param::Reset)) {
-        applyDefaults();
-        return;
-    }
-    if (selected == static_cast<int>(Param::Save)) {
-        closeSaving();
-    }
-}
-
-void ColorGradeOverlay::closeDiscarding() {
-    restoreSnapshot();
-    dismiss();
-}
-
-void ColorGradeOverlay::closeSaving() {
+void ColorGradeOverlay::closeKeeping() {
     Settings::instance().save();
     dirty = false;
     dismiss();
 }
 
-void ColorGradeOverlay::pollInput() {
-    const auto& state = Application::getControllerState();
+void ColorGradeOverlay::drawLegend(NVGcontext* vg, float x, float y, float width,
+                                   float height) {
+    const std::string line1 =
+        Hint::getKeyIcon(BUTTON_LB) + "/" + Hint::getKeyIcon(BUTTON_RB) +
+        "  param";
+    const std::string line2 =
+        Hint::getKeyIcon(BUTTON_LEFT) + Hint::getKeyIcon(BUTTON_RIGHT) +
+        "  ±1   " + Hint::getKeyIcon(BUTTON_UP) +
+        Hint::getKeyIcon(BUTTON_DOWN) + "  ±5";
+    const std::string line3 =
+        Hint::getKeyIcon(BUTTON_A) + "  " + "tweaks/color_reset"_i18n +
+        "   " + Hint::getKeyIcon(BUTTON_B) + "  " + "hints/back"_i18n;
 
-    auto edge = [](bool down, bool& held) {
-        const bool pressed = down && !held;
-        held = down;
-        return pressed;
+    nvgFontFaceId(vg, Application::getFont(FONT_REGULAR));
+    nvgFontSize(vg, 14);
+    nvgTextAlign(vg, NVG_ALIGN_RIGHT | NVG_ALIGN_BOTTOM);
+
+    const float right = x + width - 18.0f;
+    const float bottom = y + height - 18.0f;
+    const float lineH = 18.0f;
+
+    auto drawLine = [&](const std::string& text, float rowY) {
+        nvgFontBlur(vg, 2.2f);
+        nvgFillColor(vg, nvgRGBA(0, 0, 0, 170));
+        nvgText(vg, right + 1, rowY + 1, text.c_str(), nullptr);
+        nvgFontBlur(vg, 0);
+        nvgFillColor(vg, nvgRGBA(235, 235, 235, 230));
+        nvgText(vg, right, rowY, text.c_str(), nullptr);
     };
 
-    if (edge(state.buttons[BUTTON_LB] || state.buttons[BUTTON_LT], heldL))
-        cycleSelection(-1);
-    if (edge(state.buttons[BUTTON_RB] || state.buttons[BUTTON_RT], heldR))
-        cycleSelection(1);
-
-    if (edge(state.buttons[BUTTON_NAV_LEFT], heldLeft))
-        nudge(-1);
-    if (edge(state.buttons[BUTTON_NAV_RIGHT], heldRight))
-        nudge(1);
-    if (edge(state.buttons[BUTTON_NAV_UP], heldUp))
-        nudge(5);
-    if (edge(state.buttons[BUTTON_NAV_DOWN], heldDown))
-        nudge(-5);
+    drawLine(line3, bottom);
+    drawLine(line2, bottom - lineH);
+    drawLine(line1, bottom - lineH * 2);
 }
 
 void ColorGradeOverlay::draw(NVGcontext* vg, float x, float y, float width,
                              float height, Style style, FrameContext* ctx) {
-    pollInput();
-
     const float panelW = 320.0f;
-    const float rowH = 26.0f;
+    const float rowH = 28.0f;
     const float pad = 14.0f;
-    const int sliderRows = 7;
-    const int buttonRows = 2;
-    const float panelH = pad * 2 + rowH * (sliderRows + buttonRows) + 36.0f;
+    const int sliderRows = static_cast<int>(Param::Count);
+    const float panelH = pad * 2 + rowH * sliderRows;
     const float panelX = x + 16.0f;
     const float panelY = y + height - panelH - 16.0f;
 
@@ -216,7 +281,7 @@ void ColorGradeOverlay::draw(NVGcontext* vg, float x, float y, float width,
     nvgTextAlign(vg, NVG_ALIGN_LEFT | NVG_ALIGN_MIDDLE);
 
     auto drawRow = [&](int index, float rowY, const std::string& label,
-                       const std::string& value, bool isButton) {
+                       const std::string& value) {
         const bool on = selected == index;
         if (on) {
             nvgBeginPath(vg);
@@ -240,109 +305,93 @@ void ColorGradeOverlay::draw(NVGcontext* vg, float x, float y, float width,
         nvgFillColor(vg, nvgRGBA(255, 255, 255, on ? 255 : 210));
         nvgText(vg, panelX + pad, rowY, label.c_str(), nullptr);
 
-        if (!isButton) {
-            const float trackX = panelX + pad;
-            const float trackY = rowY + 9;
-            const float trackW = panelW - pad * 2 - 56;
-            nvgBeginPath(vg);
-            nvgRect(vg, trackX, trackY, trackW, 2);
-            nvgFillColor(vg, nvgRGBA(0, 0, 0, 120));
-            nvgFill(vg);
-            nvgBeginPath(vg);
-            nvgRect(vg, trackX, trackY, trackW, 2);
-            nvgFillColor(vg, nvgRGBA(255, 255, 255, 55));
-            nvgFill(vg);
+        const float trackX = panelX + pad;
+        const float trackY = rowY + 9;
+        const float trackW = panelW - pad * 2 - 56;
+        nvgBeginPath(vg);
+        nvgRect(vg, trackX, trackY, trackW, 2);
+        nvgFillColor(vg, nvgRGBA(0, 0, 0, 120));
+        nvgFill(vg);
+        nvgBeginPath(vg);
+        nvgRect(vg, trackX, trackY, trackW, 2);
+        nvgFillColor(vg, nvgRGBA(255, 255, 255, 55));
+        nvgFill(vg);
 
-            int raw = 0;
-            switch (static_cast<Param>(index)) {
-            case Param::Brightness:
-                raw = Settings::instance().brightness();
-                break;
-            case Param::Contrast:
-                raw = Settings::instance().contrast();
-                break;
-            case Param::Saturation:
-                raw = Settings::instance().saturation();
-                break;
-            case Param::Gamma:
-                raw = Settings::instance().gamma();
-                break;
-            case Param::Red:
-                raw = Settings::instance().rgb_r();
-                break;
-            case Param::Green:
-                raw = Settings::instance().rgb_g();
-                break;
-            case Param::Blue:
-                raw = Settings::instance().rgb_b();
-                break;
-            default:
-                break;
-            }
-            float t = isBipolarParam(index) ? (raw + 100) / 200.0f : raw / 200.0f;
-            t = std::clamp(t, 0.0f, 1.0f);
-
-            NVGcolor fill = nvgRGBA(120, 220, 255, on ? 240 : 170);
-            if (index == static_cast<int>(Param::Red))
-                fill = nvgRGBA(255, 110, 110, on ? 240 : 170);
-            else if (index == static_cast<int>(Param::Green))
-                fill = nvgRGBA(110, 220, 120, on ? 240 : 170);
-            else if (index == static_cast<int>(Param::Blue))
-                fill = nvgRGBA(110, 150, 255, on ? 240 : 170);
-
-            nvgBeginPath(vg);
-            nvgRect(vg, trackX, trackY, trackW * t, 2);
-            nvgFillColor(vg, fill);
-            nvgFill(vg);
-
-            nvgTextAlign(vg, NVG_ALIGN_RIGHT | NVG_ALIGN_MIDDLE);
-            nvgFontBlur(vg, 2.5f);
-            nvgFillColor(vg, nvgRGBA(0, 0, 0, 180));
-            nvgText(vg, panelX + panelW - pad + 1, rowY + 1, value.c_str(),
-                    nullptr);
-            nvgFontBlur(vg, 0);
-            nvgFillColor(vg, nvgRGBA(255, 255, 255, on ? 255 : 210));
-            nvgText(vg, panelX + panelW - pad, rowY, value.c_str(), nullptr);
-            nvgTextAlign(vg, NVG_ALIGN_LEFT | NVG_ALIGN_MIDDLE);
+        int raw = 0;
+        switch (static_cast<Param>(index)) {
+        case Param::Brightness:
+            raw = Settings::instance().brightness();
+            break;
+        case Param::Contrast:
+            raw = Settings::instance().contrast();
+            break;
+        case Param::Saturation:
+            raw = Settings::instance().saturation();
+            break;
+        case Param::Gamma:
+            raw = Settings::instance().gamma();
+            break;
+        case Param::Red:
+            raw = Settings::instance().rgb_r();
+            break;
+        case Param::Green:
+            raw = Settings::instance().rgb_g();
+            break;
+        case Param::Blue:
+            raw = Settings::instance().rgb_b();
+            break;
+        default:
+            break;
         }
+        float t = isBipolarParam(index) ? (raw + 100) / 200.0f : raw / 200.0f;
+        t = std::clamp(t, 0.0f, 1.0f);
+
+        NVGcolor fill = nvgRGBA(120, 220, 255, on ? 240 : 170);
+        if (index == static_cast<int>(Param::Red))
+            fill = nvgRGBA(255, 110, 110, on ? 240 : 170);
+        else if (index == static_cast<int>(Param::Green))
+            fill = nvgRGBA(110, 220, 120, on ? 240 : 170);
+        else if (index == static_cast<int>(Param::Blue))
+            fill = nvgRGBA(110, 150, 255, on ? 240 : 170);
+
+        nvgBeginPath(vg);
+        nvgRect(vg, trackX, trackY, trackW * t, 2);
+        nvgFillColor(vg, fill);
+        nvgFill(vg);
+
+        nvgTextAlign(vg, NVG_ALIGN_RIGHT | NVG_ALIGN_MIDDLE);
+        nvgFontBlur(vg, 2.5f);
+        nvgFillColor(vg, nvgRGBA(0, 0, 0, 180));
+        nvgText(vg, panelX + panelW - pad + 1, rowY + 1, value.c_str(), nullptr);
+        nvgFontBlur(vg, 0);
+        nvgFillColor(vg, nvgRGBA(255, 255, 255, on ? 255 : 210));
+        nvgText(vg, panelX + panelW - pad, rowY, value.c_str(), nullptr);
+        nvgTextAlign(vg, NVG_ALIGN_LEFT | NVG_ALIGN_MIDDLE);
     };
 
     float rowY = panelY + pad + rowH * 0.5f;
     drawRow(0, rowY, "tweaks/brightness"_i18n,
-            formatSigned(Settings::instance().brightness()), false);
+            formatSigned(Settings::instance().brightness()));
     rowY += rowH;
     drawRow(1, rowY, "tweaks/contrast"_i18n,
-            formatPercent(Settings::instance().contrast()), false);
+            formatPercent(Settings::instance().contrast()));
     rowY += rowH;
     drawRow(2, rowY, "tweaks/saturation"_i18n,
-            formatPercent(Settings::instance().saturation()), false);
+            formatPercent(Settings::instance().saturation()));
     rowY += rowH;
     drawRow(3, rowY, "tweaks/gamma"_i18n,
-            formatPercent(Settings::instance().gamma()), false);
+            formatPercent(Settings::instance().gamma()));
     rowY += rowH;
     drawRow(4, rowY, "tweaks/rgb_r"_i18n,
-            formatSigned(Settings::instance().rgb_r()), false);
+            formatSigned(Settings::instance().rgb_r()));
     rowY += rowH;
     drawRow(5, rowY, "tweaks/rgb_g"_i18n,
-            formatSigned(Settings::instance().rgb_g()), false);
+            formatSigned(Settings::instance().rgb_g()));
     rowY += rowH;
     drawRow(6, rowY, "tweaks/rgb_b"_i18n,
-            formatSigned(Settings::instance().rgb_b()), false);
-    rowY += rowH;
-    drawRow(7, rowY, "tweaks/color_reset"_i18n, "", true);
-    rowY += rowH;
-    drawRow(8, rowY, "tweaks/color_save"_i18n, "", true);
+            formatSigned(Settings::instance().rgb_b()));
 
-    nvgFontSize(vg, 12);
-    nvgFontBlur(vg, 2.0f);
-    nvgFillColor(vg, nvgRGBA(0, 0, 0, 160));
-    nvgTextAlign(vg, NVG_ALIGN_LEFT | NVG_ALIGN_TOP);
-    nvgText(vg, panelX + pad + 1, panelY + panelH - 21,
-            "L/R  ·  ↔±1  ·  ↕±5  ·  A  ·  B", nullptr);
-    nvgFontBlur(vg, 0);
-    nvgFillColor(vg, nvgRGBA(220, 220, 220, 200));
-    nvgText(vg, panelX + pad, panelY + panelH - 22,
-            "L/R  ·  ↔±1  ·  ↕±5  ·  A  ·  B", nullptr);
+    drawLegend(vg, x, y, width, height);
 
     (void)streamView;
     (void)dirty;

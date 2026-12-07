@@ -29,8 +29,6 @@ class ColorGradeOverlay : public brls::Box {
         Red,
         Green,
         Blue,
-        Reset,
-        Save,
         Count
     };
 
@@ -46,24 +44,14 @@ class ColorGradeOverlay : public brls::Box {
     int snapRgbG = 0;
     int snapRgbB = 0;
 
-    // Edge-trigger for d-pad / shoulders (avoid auto-repeat floods).
-    bool heldLeft = false;
-    bool heldRight = false;
-    bool heldUp = false;
-    bool heldDown = false;
-    bool heldL = false;
-    bool heldR = false;
-
     void captureSnapshot();
     void restoreSnapshot();
     void applyDefaults();
     void nudge(int delta);
     void cycleSelection(int step);
-    void activateSelected();
-    void closeDiscarding();
-    void closeSaving();
-    void pollInput();
+    void closeKeeping();
     int currentValue() const;
     void setCurrentValue(int value);
     bool isBipolarParam(int index) const;
+    void drawLegend(NVGcontext* vg, float x, float y, float width, float height);
 };
